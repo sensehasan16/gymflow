@@ -19,6 +19,17 @@ as $$
   );
 $$;
 
+-- Hak akses dasar role authenticated pada schema public (keamanan tetap dijaga oleh RLS)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+
+alter default privileges in schema public
+  grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public
+  grant usage, select on sequences to authenticated;
+
 -- Aktifkan RLS di semua tabel
 alter table public.admins enable row level security;
 alter table public.members enable row level security;

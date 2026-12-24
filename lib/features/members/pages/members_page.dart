@@ -1,48 +1,277 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/date_formatter.dart';
+import '../../../shared/widgets/initial_avatar.dart';
+import '../../../shared/widgets/status_badge.dart';
+import '../data/member_models.dart';
+import '../providers/members_provider.dart';
 
-/// Halaman Daftar Member (implementasi lengkap pada Tahap 5).
-class MembersPage extends StatelessWidget {
+/// Halaman Daftar Member dengan pencarian dan filter status (PRD 5.3).
+class MembersPage extends ConsumerWidget {
   const MembersPage({super.key});
 
+  static const _filters = [
+    'Semua',
+    'Aktif',
+    'Segera Habis',
+    'Kedaluwarsa',
+    'Nonaktif',
+  ];
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final allMembersAsync = ref.watch(membersListProvider);
+    final filteredAsync = ref.watch(filteredMembersProvider);
+    final selectedFilter = ref.watch(memberStatusFilterProvider);
+    final totalCount = allMembersAsync.asData?.value.length ?? 0;
+
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Daftar Member',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () => context.push('/member/tambah'),
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                    label: const Text('Tambah'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              const Expanded(
-                child: Center(
-                  child: Text(
-                    'Data member akan dimuat dari Supabase pada Tahap 5.',
-                    style: TextStyle(color: AppColors.textSecondary),
+        child: RefreshIndicator(
+          color: AppColors.accentCyan,
+          backgroundColor: AppColors.card,
+          onRefresh: () async => ref.invalidate(membersListProvider),
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Daftar Member',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '$totalCount Member Terdaftar',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(0, 42),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                            ),
+                            onPressed: () => context.push('/member/tambah'),
+                            icon: const Icon(
+                              Icons.person_add_alt_1_rounded,
+                              size: 18,
+                            ),
+                            label: const Text('Tambah'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        onChanged: (val) => ref
+                            .read(memberSearchQueryProvider.notifier)
+                            .setQuery(val),
+                        decoration: const InputDecoration(
+                          filled: true,
+                          fillColor: AppColors.card,
+                          hintText: 'Cari nama, kode member, atau WhatsApp...',
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            color: AppColors.accentCyan,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: _filters.map((filter) {
+                            final isSelected = selectedFilter == filter;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: InkWell(
+                                onTap: () => ref
+                                    .read(memberStatusFilterProvider.notifier)
+                                    .setFilter(filter),
+                                borderRadius: BorderRadius.circular(999),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.primaryButton
+                                        : AppColors.card,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? AppColors.primaryButton
+                                          : AppColors.border,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    filter,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: isSelected
+                                          ? AppColors.textOnPrimary
+                                          : AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+              ),
+              filteredAsync.when(
+                loading: () => const SliverFillRemaining(
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.accentCyan,
+                    ),
+                  ),
+                ),
+                error: (_, _) => SliverFillRemaining(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Gagal memuat data member.'),
+                        const SizedBox(height: 10),
+                        ElevatedButton(
+                          onPressed: () => ref.invalidate(membersListProvider),
+                          child: const Text('Coba Lagi'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                data: (members) {
+                  if (members.isEmpty) {
+                    return const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'Belum ada data member yang sesuai.',
+                            style: TextStyle(color: AppColors.textSecondary),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  return SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
+                    sliver: SliverList.separated(
+                      itemCount: members.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) =>
+                          _MemberCard(member: members[index]),
+                    ),
+                  );
+                },
               ),
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+class _MemberCard extends StatelessWidget {
+  const _MemberCard({required this.member});
+
+  final MemberListItem member;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = _buildSubtitle();
+    return Card(
+      child: InkWell(
+        onTap: () => context.push('/member/${member.id}'),
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              InitialAvatar(name: member.name, radius: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      member.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      member.code,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accentCyan,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusBadge(
+                label: member.statusLabel,
+                color: member.statusColor,
+                foregroundColor: member.statusForegroundColor,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _buildSubtitle() {
+    if (member.latestPlanName != null && member.latestEndDate != null) {
+      final prefix = member.statusCategory == MemberStatusCategory.expired
+          ? 'Habis'
+          : 's/d';
+      return '${member.latestPlanName} · $prefix ${DateFormatter.shortDate(member.latestEndDate!)}';
+    }
+    return '+${member.whatsapp}';
   }
 }

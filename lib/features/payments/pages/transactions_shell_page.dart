@@ -1,24 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/top_segment_tabs.dart';
+import '../../dashboard/providers/dashboard_provider.dart';
 
 /// Halaman induk menu Transaksi dengan tab atas: Transaksi, Membership, Paket.
-/// Posisi tab tersimpan otomatis karena berada di dalam StatefulShellRoute.
-class TransactionsShellPage extends StatefulWidget {
+/// Posisi tab tersimpan di [transactionsTabIndexProvider] saat berpindah menu.
+class TransactionsShellPage extends ConsumerWidget {
   const TransactionsShellPage({super.key});
-
-  @override
-  State<TransactionsShellPage> createState() => _TransactionsShellPageState();
-}
-
-class _TransactionsShellPageState extends State<TransactionsShellPage> {
-  int _selectedTab = 0;
 
   static const _tabs = ['Transaksi', 'Membership', 'Paket'];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selectedTab = ref.watch(transactionsTabIndexProvider);
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -27,7 +24,7 @@ class _TransactionsShellPageState extends State<TransactionsShellPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _tabs[_selectedTab],
+                _tabs[selectedTab],
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -36,13 +33,15 @@ class _TransactionsShellPageState extends State<TransactionsShellPage> {
               const SizedBox(height: 12),
               TopSegmentTabs(
                 tabs: _tabs,
-                selectedIndex: _selectedTab,
-                onChanged: (index) => setState(() => _selectedTab = index),
+                selectedIndex: selectedTab,
+                onChanged: (index) => ref
+                    .read(transactionsTabIndexProvider.notifier)
+                    .setIndex(index),
               ),
               const SizedBox(height: 16),
               Expanded(
                 child: IndexedStack(
-                  index: _selectedTab,
+                  index: selectedTab,
                   children: const [
                     _SubPlaceholder(
                       text:

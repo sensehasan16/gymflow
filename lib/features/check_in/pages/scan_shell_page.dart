@@ -1,18 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/top_segment_tabs.dart';
+import '../../dashboard/providers/dashboard_provider.dart';
 
 /// Halaman induk menu Scan dengan tab atas: Scan QR, Riwayat, Trainer, Booking.
-class ScanShellPage extends StatefulWidget {
+/// Posisi tab tersimpan di [scanTabIndexProvider] saat berpindah menu.
+class ScanShellPage extends ConsumerWidget {
   const ScanShellPage({super.key});
-
-  @override
-  State<ScanShellPage> createState() => _ScanShellPageState();
-}
-
-class _ScanShellPageState extends State<ScanShellPage> {
-  int _selectedTab = 0;
 
   static const _tabs = ['Scan QR', 'Riwayat', 'Trainer', 'Booking'];
   static const _titles = [
@@ -23,7 +19,9 @@ class _ScanShellPageState extends State<ScanShellPage> {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selectedTab = ref.watch(scanTabIndexProvider);
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -32,7 +30,7 @@ class _ScanShellPageState extends State<ScanShellPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _titles[_selectedTab],
+                _titles[selectedTab],
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -41,13 +39,14 @@ class _ScanShellPageState extends State<ScanShellPage> {
               const SizedBox(height: 12),
               TopSegmentTabs(
                 tabs: _tabs,
-                selectedIndex: _selectedTab,
-                onChanged: (index) => setState(() => _selectedTab = index),
+                selectedIndex: selectedTab,
+                onChanged: (index) =>
+                    ref.read(scanTabIndexProvider.notifier).setIndex(index),
               ),
               const SizedBox(height: 16),
               Expanded(
                 child: IndexedStack(
-                  index: _selectedTab,
+                  index: selectedTab,
                   children: const [
                     _ScanSubPlaceholder(
                       text:
