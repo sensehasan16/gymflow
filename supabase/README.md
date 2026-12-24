@@ -1,0 +1,32 @@
+# Panduan Setup Supabase GymFlow
+
+## 1. Urutan Menjalankan Skrip SQL
+Buka **Supabase Dashboard -> SQL Editor**, lalu jalankan file berikut secara berurutan:
+
+1. `01_schema.sql` — membuat seluruh tabel, relasi, constraint, index, dan trigger.
+2. `02_rls.sql` — mengaktifkan Row Level Security (RLS) di semua tabel dan bucket storage, khusus untuk user yang terdaftar di `admins`.
+3. `03_functions_rpc.sql` — membuat RPC transaksi (`verify_cash_payment`, `perform_check_in`, `regenerate_member_qr`).
+4. `04_seed.sql` — mengisi 5 paket membership awal sesuai PRD 5.4.
+
+## 2. Membuat Akun Admin Pertama
+Karena tidak ada registrasi publik, akun admin dibuat lewat Dashboard Supabase:
+
+1. Buka **Authentication -> Users -> Add user -> Create new user**.
+2. Masukkan email dan password admin (centang *Auto Confirm User*).
+3. Salin **User UID** yang baru dibuat.
+4. Jalankan query berikut di **SQL Editor** dengan mengganti `USER_UID_DARI_AUTH` dan nama admin:
+
+```sql
+insert into public.admins (auth_user_id, name)
+values ('USER_UID_DARI_AUTH', 'Admin GymFlow');
+```
+
+## 3. Konfigurasi Aplikasi Flutter
+1. Salin `env.example.json` ke `env.json` (file `env.json` sudah masuk `.gitignore`).
+2. Isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY` (dari **Project Settings -> API**).
+3. Jangan pernah memasukkan `service_role` key atau Midtrans Server Key ke `env.json` maupun kode Flutter.
+4. Jalankan aplikasi dengan:
+
+```powershell
+flutter run --dart-define-from-file=env.json
+```
