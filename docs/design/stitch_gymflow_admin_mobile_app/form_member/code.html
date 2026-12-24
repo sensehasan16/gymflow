@@ -1,0 +1,156 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymFlow — Form Member</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0B132B',
+        'on-surface': '#FFFFFF',
+        'surface-card': '#1C2541',
+        'on-surface-card': '#FFFFFF',
+        'surface-secondary': '#3A506B',
+        'on-surface-secondary': '#FFFFFF',
+        'text-secondary': '#A1AACD',
+        'outline': '#3A506B',
+        'outline-subtle': '#262F4C',
+        'primary': '#D97706',
+        'on-primary': '#0B132B',
+        'highlight': '#5BC0DE',
+        'on-highlight': '#0B132B',
+        'soft-accent': '#F4D6B0',
+        'on-soft-accent': '#0B132B',
+        'success': '#22C55E',
+        'on-success': '#0B132B',
+        'warning': '#F59E0B',
+        'on-warning': '#0B132B',
+        'error': '#FF5449',
+        'on-error': '#0B132B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'nav-clearance': '112px',
+      },
+      fontFamily: {
+        'display': ['"Lexend"', 'sans-serif'],
+        'headline': ['"Lexend"', 'sans-serif'],
+        'title': ['"Lexend"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'tap': '120ms',
+        'panel-enter': '220ms',
+      },
+      transitionDelay: {
+        'tap': '0ms',
+        'panel-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[430px] mx-auto bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header Kontekstual -->
+    <header class="px-lg pt-xl pb-lg flex items-center gap-md">
+      <button type="button" aria-label="Kembali" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-card border border-outline text-on-surface-card shrink-0">
+        <span class="material-symbols-outlined text-[22px] text-highlight" aria-hidden="true">arrow_back</span>
+      </button>
+      <div>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Tambah Member Baru</h1>
+        <p data-design-text-token="body-md" class="text-body-md text-text-secondary">Lengkapi data keanggotaan gym</p>
+      </div>
+    </header>
+
+    <main class="px-lg pb-3xl flex-1 flex flex-col gap-xl">
+
+      <!-- Form Data Member -->
+      <form class="flex flex-col gap-lg">
+        <section class="bg-surface-card rounded-card border border-outline p-lg flex flex-col gap-lg">
+          <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface-card">Data Member</h2>
+
+          <div class="flex flex-col gap-xs">
+            <label for="nama-lengkap" data-design-text-token="label-md" class="text-label-md text-on-surface-card">Nama Lengkap</label>
+            <input id="nama-lengkap" type="text" placeholder="Contoh: Budi Santoso" class="w-full bg-surface text-on-surface placeholder-text-secondary border border-outline rounded-lg px-lg py-md text-body-lg focus:outline-none focus:border-highlight focus:ring-1 focus:ring-highlight">
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="no-hp" data-design-text-token="label-md" class="text-label-md text-on-surface-card">Nomor WhatsApp</label>
+            <input id="no-hp" type="tel" placeholder="+62 812-3456-7890" class="w-full bg-surface text-on-surface placeholder-text-secondary border border-outline rounded-lg px-lg py-md text-body-lg tabular-nums focus:outline-none focus:border-highlight focus:ring-1 focus:ring-highlight">
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="jenis-kelamin" data-design-text-token="label-md" class="text-label-md text-on-surface-card">Jenis Kelamin</label>
+            <select id="jenis-kelamin" class="w-full bg-surface text-on-surface border border-outline rounded-lg px-lg py-md text-body-lg focus:outline-none focus:border-highlight focus:ring-1 focus:ring-highlight">
+              <option>Laki-laki</option>
+              <option>Perempuan</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="alamat-member" data-design-text-token="label-md" class="text-label-md text-on-surface-card">Alamat (opsional)</label>
+            <textarea id="alamat-member" rows="3" placeholder="Contoh: Jl. Melati No. 12, Jakarta Selatan" class="w-full bg-surface text-on-surface placeholder-text-secondary border border-outline rounded-lg px-lg py-md text-body-lg focus:outline-none focus:border-highlight focus:ring-1 focus:ring-highlight resize-none"></textarea>
+          </div>
+        </section>
+
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-sm rounded-full bg-primary text-on-primary px-xl py-md font-label transition-colors duration-tap ease-tap hover:bg-soft-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Simpan Member</span>
+        </button>
+      </form>
+
+    </main>
+
+  </div>
+
+
+</body></html>

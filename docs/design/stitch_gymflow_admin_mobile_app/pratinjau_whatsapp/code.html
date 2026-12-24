@@ -1,0 +1,214 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymFlow — Pratinjau WhatsApp</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0B132B',
+        'on-surface': '#FFFFFF',
+        'surface-card': '#1C2541',
+        'on-surface-card': '#FFFFFF',
+        'surface-secondary': '#3A506B',
+        'on-surface-secondary': '#FFFFFF',
+        'text-secondary': '#A1AACD',
+        'outline': '#3A506B',
+        'outline-subtle': '#262F4C',
+        'primary': '#D97706',
+        'on-primary': '#0B132B',
+        'highlight': '#5BC0DE',
+        'on-highlight': '#0B132B',
+        'soft-accent': '#F4D6B0',
+        'on-soft-accent': '#0B132B',
+        'success': '#22C55E',
+        'on-success': '#0B132B',
+        'warning': '#F59E0B',
+        'on-warning': '#0B132B',
+        'error': '#FF5449',
+        'on-error': '#0B132B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'nav-clearance': '112px',
+      },
+      fontFamily: {
+        'display': ['"Lexend"', 'sans-serif'],
+        'headline': ['"Lexend"', 'sans-serif'],
+        'title': ['"Lexend"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'tap': '120ms',
+        'panel-enter': '220ms',
+      },
+      transitionDelay: {
+        'tap': '0ms',
+        'panel-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[430px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Latar Belakang Detail Member (Redup Solid) -->
+    <div aria-hidden="true" class="px-lg pt-xl pb-lg flex flex-col gap-lg opacity-30 pointer-events-none select-none">
+      <div class="flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md">
+          <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-card border border-outline text-on-surface-card shrink-0">
+            <span class="material-symbols-outlined text-[22px] text-highlight">arrow_back</span>
+          </div>
+          <p class="font-headline text-headline-md text-on-surface">Detail Member</p>
+        </div>
+        <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-card border border-outline text-on-surface-card shrink-0">
+          <span class="material-symbols-outlined text-[20px] text-highlight">edit</span>
+        </div>
+      </div>
+
+      <div class="bg-surface-card rounded-card border border-outline p-xl flex flex-col gap-md">
+        <div class="flex items-start justify-between gap-md">
+          <div>
+            <p class="font-headline text-title-md text-on-surface-card">GYMFLOW</p>
+            <p class="text-label-sm font-label text-text-secondary">Kartu Member Digital</p>
+          </div>
+          <span class="inline-flex items-center justify-center rounded-full bg-success text-on-success px-md py-xs">
+            <span class="text-label-sm font-label font-semibold">Aktif</span>
+          </span>
+        </div>
+        <div class="border-t border-outline"></div>
+        <div class="flex items-end justify-between gap-md">
+          <div>
+            <p class="font-headline text-headline-md text-on-surface-card">Budi Santoso</p>
+            <p class="font-mono text-mono-md text-highlight">ID Member: GF-0001</p>
+          </div>
+          <div class="w-12 h-12 rounded-md bg-on-surface"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet Solid: Pratinjau WhatsApp -->
+    <section role="dialog" aria-modal="true" aria-labelledby="sheet-title" class="bg-surface-card rounded-t-card border-t border-x border-outline px-lg pt-md pb-2xl flex flex-col gap-lg">
+      <!-- Handle -->
+      <div class="w-10 h-1 rounded-full bg-outline mx-auto" aria-hidden="true"></div>
+
+      <!-- Header Sheet -->
+      <div class="flex items-center justify-between gap-md">
+        <h1 id="sheet-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface-card">Pratinjau WhatsApp</h1>
+        <button type="button" aria-label="Tutup pratinjau" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-secondary text-on-surface-secondary shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Thumbnail Kartu Member -->
+      <div class="bg-surface rounded-lg border border-outline p-md flex items-center gap-md">
+        <!-- Mini Preview Kartu Horizontal -->
+        <div class="w-32 shrink-0 bg-surface-card rounded-md border border-outline p-sm flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <span data-design-text-token="label-sm" class="font-headline text-label-sm text-on-surface-card">GYMFLOW</span>
+            <span class="inline-block w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          </div>
+          <div class="border-t border-outline"></div>
+          <div class="flex items-end justify-between gap-1">
+            <div class="min-w-0">
+              <p data-design-text-token="label-sm" class="text-label-sm font-label text-on-surface-card truncate">Budi Santoso</p>
+              <p data-design-text-token="label-sm" class="text-label-sm font-mono text-highlight tabular-nums">GF-0001</p>
+            </div>
+            <div class="w-6 h-6 rounded-sm bg-on-surface p-0.5 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" class="w-full h-full" aria-hidden="true">
+                <rect width="24" height="24" fill="#FFFFFF"></rect>
+                <rect x="2" y="2" width="7" height="7" fill="#0B132B"></rect>
+                <rect x="15" y="2" width="7" height="7" fill="#0B132B"></rect>
+                <rect x="2" y="15" width="7" height="7" fill="#0B132B"></rect>
+                <rect x="11" y="11" width="4" height="4" fill="#0B132B"></rect>
+                <rect x="16" y="16" width="6" height="6" fill="#0B132B"></rect>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="min-w-0 flex-1 flex flex-col gap-0.5">
+          <p data-design-text-token="label-lg" class="text-label-lg font-label text-on-surface-card">Kartu Member Digital</p>
+          <p data-design-text-token="body-md" class="text-body-md text-text-secondary">Kartu_Member_GF-0001.png</p>
+        </div>
+      </div>
+
+      <!-- Nomor WhatsApp Member -->
+      <div class="flex flex-col gap-xs">
+        <label for="wa-number" data-design-text-token="label-md" class="text-label-md font-label text-text-secondary">Nomor WhatsApp Member</label>
+        <div class="bg-surface border border-outline rounded-md px-md py-md flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[20px] text-highlight shrink-0" aria-hidden="true">call</span>
+          <input id="wa-number" type="tel" value="+62 812-3456-7890" class="w-full bg-surface border-0 p-0 font-mono text-mono-md text-on-surface tabular-nums focus:outline-none focus:ring-1 focus:ring-highlight">
+        </div>
+      </div>
+
+      <!-- Pesan yang Dapat Diedit -->
+      <div class="flex flex-col gap-xs">
+        <label for="wa-message" data-design-text-token="label-md" class="text-label-md font-label text-text-secondary">Pesan</label>
+        <textarea id="wa-message" rows="4" class="w-full bg-surface border border-outline rounded-md px-md py-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-highlight resize-none">Halo Budi Santoso, berikut Kartu Member Digital GymFlow Anda (ID: GF-0001). Paket Bulanan aktif sampai 23 Januari 2027. Tunjukkan QR code saat check-in di resepsionis.</textarea>
+      </div>
+
+      <!-- Catatan Lampiran -->
+      <div class="bg-surface border border-outline rounded-md p-md flex items-start gap-sm">
+        <span class="material-symbols-outlined text-[20px] text-soft-accent shrink-0 mt-0.5" aria-hidden="true">info</span>
+        <p data-design-text-token="body-md" class="text-body-md text-soft-accent">Lampirkan gambar kartu di WhatsApp sebelum mengirim</p>
+      </div>
+
+      <!-- Tombol Utama -->
+      <button type="button" class="w-full inline-flex items-center justify-center gap-xs rounded-full bg-primary text-on-primary px-lg py-md font-label">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">open_in_new</span>
+        <span data-design-text-token="label-lg" class="text-label-lg font-semibold">Buka WhatsApp</span>
+      </button>
+    </section>
+
+  </div>
+
+
+</body></html>

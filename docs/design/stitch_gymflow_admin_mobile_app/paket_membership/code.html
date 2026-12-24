@@ -1,0 +1,252 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymFlow — Paket Membership</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0B132B',
+        'on-surface': '#FFFFFF',
+        'surface-card': '#1C2541',
+        'on-surface-card': '#FFFFFF',
+        'surface-secondary': '#3A506B',
+        'on-surface-secondary': '#FFFFFF',
+        'text-secondary': '#A1AACD',
+        'outline': '#3A506B',
+        'outline-subtle': '#262F4C',
+        'primary': '#D97706',
+        'on-primary': '#0B132B',
+        'highlight': '#5BC0DE',
+        'on-highlight': '#0B132B',
+        'soft-accent': '#F4D6B0',
+        'on-soft-accent': '#0B132B',
+        'success': '#22C55E',
+        'on-success': '#0B132B',
+        'warning': '#F59E0B',
+        'on-warning': '#0B132B',
+        'error': '#FF5449',
+        'on-error': '#0B132B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'nav-clearance': '112px',
+      },
+      fontFamily: {
+        'display': ['"Lexend"', 'sans-serif'],
+        'headline': ['"Lexend"', 'sans-serif'],
+        'title': ['"Lexend"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'tap': '120ms',
+        'panel-enter': '220ms',
+      },
+      transitionDelay: {
+        'tap': '0ms',
+        'panel-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .liquid-glass-nav {
+      background: rgba(28, 37, 65, 0.44);
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .liquid-glass-capsule {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[430px] mx-auto bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <header class="px-lg pt-xl pb-lg flex items-center justify-between gap-md">
+      <div class="flex items-center gap-md">
+        <button type="button" aria-label="Kembali" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-card border border-outline text-highlight shrink-0">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+        </button>
+        <div>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Paket Membership</h1>
+          <p data-design-text-token="body-md" class="text-body-md text-text-secondary">5 paket aktif tersedia</p>
+        </div>
+      </div>
+      <button type="button" class="inline-flex items-center justify-center gap-xs rounded-full bg-primary text-on-primary px-lg py-sm font-label shrink-0">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+        <span data-design-text-token="label-md" class="text-label-md">Tambah</span>
+      </button>
+    </header>
+
+    <main class="px-lg pb-nav-clearance flex flex-col gap-lg">
+
+      <!-- Paket 1: Harian -->
+      <article class="bg-surface-card rounded-card border border-outline overflow-hidden flex flex-col">
+        <img src="images/image_1.png" alt="Area latihan Paket Harian" class="w-full h-32 object-cover border-b border-outline">
+        <div class="p-lg flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface-card">Harian</h2>
+              <p data-design-text-token="body-md" class="text-body-md text-text-secondary mt-xs">Akses gym seharian · 1 Hari</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-md pt-sm border-t border-outline">
+            <p data-design-text-token="headline-md" class="font-headline text-headline-md text-highlight tabular-nums">Rp25.000</p>
+            <button type="button" class="inline-flex items-center justify-center rounded-full bg-surface-secondary text-on-surface-secondary px-lg py-xs font-label">
+              <span data-design-text-token="label-md" class="text-label-md">Edit Paket</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Paket 2: Mingguan -->
+      <article class="bg-surface-card rounded-card border border-outline overflow-hidden flex flex-col">
+        <img src="images/image_2.png" alt="Area latihan Paket Mingguan" class="w-full h-32 object-cover border-b border-outline">
+        <div class="p-lg flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface-card">Mingguan</h2>
+              <p data-design-text-token="body-md" class="text-body-md text-text-secondary mt-xs">Akses penuh alat gym · 7 Hari</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-md pt-sm border-t border-outline">
+            <p data-design-text-token="headline-md" class="font-headline text-headline-md text-highlight tabular-nums">Rp100.000</p>
+            <button type="button" class="inline-flex items-center justify-center rounded-full bg-surface-secondary text-on-surface-secondary px-lg py-xs font-label">
+              <span data-design-text-token="label-md" class="text-label-md">Edit Paket</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Paket 3: Bulanan -->
+      <article class="bg-surface-card rounded-card border border-outline overflow-hidden flex flex-col">
+        <img src="images/image_3.png" alt="Area latihan Paket Bulanan" class="w-full h-32 object-cover border-b border-outline">
+        <div class="p-lg flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface-card">Bulanan</h2>
+              <p data-design-text-token="body-md" class="text-body-md text-text-secondary mt-xs">Akses penuh alat gym &amp; loker · 30 Hari</p>
+            </div>
+            <span class="inline-flex items-center justify-center rounded-full bg-soft-accent text-on-soft-accent px-md py-xs shrink-0">
+              <span data-design-text-token="label-sm" class="text-label-sm font-label">Terlaris</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-md pt-sm border-t border-outline">
+            <p data-design-text-token="headline-md" class="font-headline text-headline-md text-highlight tabular-nums">Rp250.000</p>
+            <button type="button" class="inline-flex items-center justify-center rounded-full bg-surface-secondary text-on-surface-secondary px-lg py-xs font-label">
+              <span data-design-text-token="label-md" class="text-label-md">Edit Paket</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Paket 4: 3 Bulan -->
+      <article class="bg-surface-card rounded-card border border-outline overflow-hidden flex flex-col">
+        <img src="images/image_4.png" alt="Area latihan Paket 3 Bulan" class="w-full h-32 object-cover border-b border-outline">
+        <div class="p-lg flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface-card">3 Bulan</h2>
+              <p data-design-text-token="body-md" class="text-body-md text-text-secondary mt-xs">Akses gym &amp; kelas kardio · 90 Hari</p>
+            </div>
+            <span class="inline-flex items-center justify-center rounded-full bg-highlight text-on-highlight px-md py-xs shrink-0">
+              <span data-design-text-token="label-sm" class="text-label-sm font-label">Hemat</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-md pt-sm border-t border-outline">
+            <p data-design-text-token="headline-md" class="font-headline text-headline-md text-highlight tabular-nums">Rp650.000</p>
+            <button type="button" class="inline-flex items-center justify-center rounded-full bg-surface-secondary text-on-surface-secondary px-lg py-xs font-label">
+              <span data-design-text-token="label-md" class="text-label-md">Edit Paket</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Paket 5: Tahunan -->
+      <article class="bg-surface-card rounded-card border border-outline overflow-hidden flex flex-col">
+        <img src="images/image_5.png" alt="Area latihan Paket Tahunan" class="w-full h-32 object-cover border-b border-outline">
+        <div class="p-lg flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface-card">Tahunan</h2>
+              <p data-design-text-token="body-md" class="text-body-md text-text-secondary mt-xs">Semua fasilitas + sesi trainer · 365 Hari</p>
+            </div>
+            <span class="inline-flex items-center justify-center rounded-full bg-soft-accent text-on-soft-accent px-md py-xs shrink-0">
+              <span data-design-text-token="label-sm" class="text-label-sm font-label">VIP</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-md pt-sm border-t border-outline">
+            <p data-design-text-token="headline-md" class="font-headline text-headline-md text-highlight tabular-nums">Rp2.400.000</p>
+            <button type="button" class="inline-flex items-center justify-center rounded-full bg-surface-secondary text-on-surface-secondary px-lg py-xs font-label">
+              <span data-design-text-token="label-md" class="text-label-md">Edit Paket</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Navigasi utama" class="fixed bottom-4 left-4 right-4 max-w-[398px] mx-auto z-50 liquid-glass-nav rounded-full px-sm py-xs">
+      <ul class="grid grid-cols-5 items-end">
+        <li class="flex justify-center"><a href="#home" class="px-xs py-xs flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span><span data-design-text-token="label-sm" class="text-label-sm font-label">Home</span></a></li>
+        <li class="flex justify-center"><a href="#member" class="px-xs py-xs flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span><span data-design-text-token="label-sm" class="text-label-sm font-label">Member</span></a></li>
+        <li class="flex flex-col items-center justify-end pb-xs"><a href="#scan" aria-label="Scan QR Check-in" class="-mt-7 w-14 h-14 rounded-full bg-soft-accent text-on-soft-accent border-2 border-surface flex items-center justify-center shadow-lg"><span class="material-symbols-outlined text-[28px]" aria-hidden="true">qr_code_scanner</span></a><span data-design-text-token="label-sm" class="text-label-sm font-label text-soft-accent mt-xs">Scan</span></li>
+        <li class="flex justify-center"><a href="#transaksi" aria-current="page" class="liquid-glass-capsule rounded-full px-sm py-xs flex flex-col items-center justify-center gap-0.5 text-highlight"><span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">receipt_long</span><span data-design-text-token="label-sm" class="text-label-sm font-label text-on-surface">Transaksi</span></a></li>
+        <li class="flex justify-center"><a href="#laporan" class="px-xs py-xs flex flex-col items-center justify-center gap-0.5 text-text-secondary"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">bar_chart</span><span data-design-text-token="label-sm" class="text-label-sm font-label">Laporan</span></a></li>
+      </ul>
+    </nav>
+
+  </div>
+
+
+</body></html>
