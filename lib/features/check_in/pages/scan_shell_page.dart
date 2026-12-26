@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/top_segment_tabs.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
+import '../../trainers/widgets/bookings_tab_view.dart';
+import '../../trainers/widgets/trainers_tab_view.dart';
 import '../widgets/check_in_history_tab_view.dart';
 import '../widgets/qr_scanner_tab_view.dart';
 
@@ -52,36 +53,14 @@ class ScanShellPage extends ConsumerWidget {
                   children: const [
                     QrScannerTabView(),
                     CheckInHistoryTabView(),
-                    _ScanSubPlaceholder(
-                      text: 'Data trainer akan dimuat pada Tahap 11.',
-                    ),
-                    _ScanSubPlaceholder(
-                      text:
-                          'Jadwal booking trainer akan dimuat pada Tahap 11.',
-                    ),
+                    TrainersTabView(),
+                    BookingsTabView(),
                   ],
                 ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ScanSubPlaceholder extends StatelessWidget {
-  const _ScanSubPlaceholder({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.textSecondary),
       ),
     );
   }

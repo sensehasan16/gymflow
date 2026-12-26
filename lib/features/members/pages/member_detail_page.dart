@@ -15,6 +15,8 @@ import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../../memberships/widgets/create_membership_sheet.dart';
+import '../../notifications/data/notifications_repository.dart';
+import '../../notifications/widgets/whatsapp_preview_sheet.dart';
 import '../data/member_models.dart';
 import '../providers/members_provider.dart';
 import '../widgets/card_saver_stub.dart'
@@ -332,13 +334,38 @@ class _MemberDetailPageState extends ConsumerState<MemberDetailPage> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Tombol Bagikan & Simpan Kartu (tidak tampil untuk paket 1 hari)
+                        // Tombol WhatsApp & Simpan/Bagikan Kartu (kartu tidak tampil untuk paket 1 hari)
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              shape: const StadiumBorder(),
+                            ),
+                            onPressed: () => showWhatsAppPreviewSheet(
+                              context,
+                              ref,
+                              memberId: member.id,
+                              memberName: member.name,
+                              memberCode: member.code,
+                              whatsapp: member.whatsapp,
+                              planName: member.latestPlanName,
+                              endDate: member.latestEndDate,
+                              allowMemberCardTemplate: !member.isDailyPlanOnly,
+                              initialTemplate: member.isDailyPlanOnly
+                                  ? WhatsAppTemplateType.registration
+                                  : WhatsAppTemplateType.memberCard,
+                            ),
+                            icon: const Icon(Icons.send_rounded),
+                            label: const Text('Kirim WhatsApp'),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
                         if (!member.isDailyPlanOnly) ...[
                           Row(
                             children: [
                               Expanded(
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
                                     shape: const StadiumBorder(),
                                   ),
                                   onPressed: _isBusy
