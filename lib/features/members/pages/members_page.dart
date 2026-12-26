@@ -9,7 +9,7 @@ import '../../../shared/widgets/status_badge.dart';
 import '../data/member_models.dart';
 import '../providers/members_provider.dart';
 
-/// Halaman Daftar Member dengan pencarian dan filter status (PRD 5.3).
+/// Halaman Daftar Member sesuai desain `daftar_member/screen.png` dan PRD 5.3.
 class MembersPage extends ConsumerWidget {
   const MembersPage({super.key});
 
@@ -51,7 +51,7 @@ class MembersPage extends ConsumerWidget {
                               const Text(
                                 'Daftar Member',
                                 style: TextStyle(
-                                  fontSize: 22,
+                                  fontSize: 24,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -67,9 +67,10 @@ class MembersPage extends ConsumerWidget {
                           ),
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
+                              shape: const StadiumBorder(),
                               minimumSize: const Size(0, 42),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
+                                horizontal: 16,
                               ),
                             ),
                             onPressed: () => context.push('/member/tambah'),
@@ -81,22 +82,41 @@ class MembersPage extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       TextField(
                         onChanged: (val) => ref
                             .read(memberSearchQueryProvider.notifier)
                             .setQuery(val),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           filled: true,
                           fillColor: AppColors.card,
-                          hintText: 'Cari nama, kode member, atau WhatsApp...',
-                          prefixIcon: Icon(
+                          hintText: 'Cari nama, ID member, atau WhatsApp...',
+                          prefixIcon: const Icon(
                             Icons.search_rounded,
                             color: AppColors.accentCyan,
                           ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            borderSide: const BorderSide(
+                              color: AppColors.border,
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            borderSide: const BorderSide(
+                              color: AppColors.border,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(999),
+                            borderSide: const BorderSide(
+                              color: AppColors.accentCyan,
+                              width: 1.5,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -111,8 +131,8 @@ class MembersPage extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(999),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 8,
+                                    horizontal: 18,
+                                    vertical: 9,
                                   ),
                                   decoration: BoxDecoration(
                                     color: isSelected
@@ -185,10 +205,10 @@ class MembersPage extends ConsumerWidget {
                   }
 
                   return SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 118),
                     sliver: SliverList.separated(
                       itemCount: members.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
                       itemBuilder: (context, index) =>
                           _MemberCard(member: members[index]),
                     ),
@@ -212,15 +232,19 @@ class _MemberCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final subtitle = _buildSubtitle();
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: InkWell(
         onTap: () => context.push('/member/${member.id}'),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              InitialAvatar(name: member.name, radius: 24),
-              const SizedBox(width: 12),
+              InitialAvatar(name: member.name, radius: 26),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,7 +252,7 @@ class _MemberCard extends StatelessWidget {
                     Text(
                       member.name,
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -236,7 +260,7 @@ class _MemberCard extends StatelessWidget {
                     Text(
                       member.code,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: AppColors.accentCyan,
                       ),

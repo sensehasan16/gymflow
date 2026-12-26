@@ -21,7 +21,25 @@ insert into public.admins (auth_user_id, name)
 values ('USER_UID_DARI_AUTH', 'Admin GymFlow');
 ```
 
-## 3. Konfigurasi Aplikasi Flutter
+## 3. Deploy Edge Functions Midtrans Sandbox (Tahap 7B)
+Pastikan Supabase CLI sudah login dan terhubung ke project Anda (`supabase link --project-ref <PROJECT_REF>`):
+
+1. Simpan Server Key Midtrans Sandbox di Supabase Secrets (jangan pernah taruh di Flutter/Git):
+   ```powershell
+   supabase secrets set MIDTRANS_SERVER_KEY=SB-Mid-server-XXXX
+   ```
+2. Deploy 3 Edge Function:
+   ```powershell
+   supabase functions deploy create-payment
+   supabase functions deploy check-payment-status
+   supabase functions deploy midtrans-webhook --no-verify-jwt
+   ```
+3. Pada **Midtrans Sandbox Dashboard → Settings → Configuration → Payment Notification URL**, isi:
+   ```text
+   https://<PROJECT_REF>.supabase.co/functions/v1/midtrans-webhook
+   ```
+
+## 4. Konfigurasi Aplikasi Flutter
 1. Salin `env.example.json` ke `env.json` (file `env.json` sudah masuk `.gitignore`).
 2. Isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY` (dari **Project Settings -> API**).
 3. Jangan pernah memasukkan `service_role` key atau Midtrans Server Key ke `env.json` maupun kode Flutter.

@@ -101,7 +101,7 @@ Fitur berikut dikerjakan setelah fitur inti berjalan:
 4. Sistem menampilkan harga, durasi, dan perkiraan masa berlaku.
 5. Sistem membuat catatan transaksi dengan status `pending`.
 6. Untuk metode **Tunai**: member membayar tunai kepada admin, lalu admin menekan **"Verifikasi Lunas"** (diproses lewat RPC dalam satu transaksi database).
-7. Untuk metode **Non-tunai (Midtrans Sandbox)**: Edge Function `create-payment` membuat transaksi Snap dengan `order_id` unik (harga diambil dari database). Aplikasi menampilkan tautan pembayaran dan tombol **"Kirim via WhatsApp"**.
+7. Untuk metode **Non-tunai (Midtrans Sandbox)**: Edge Function `create-payment` membuat transaksi Midtrans Snap dengan `order_id` unik (harga dari database). Halaman pembayaran Midtrans Snap dibuka langsung **di dalam aplikasi (in-app WebView)**, bukan di browser dan tidak dikirim ke WhatsApp saat bayar.
 8. Webhook `midtrans-webhook` memperbarui status pembayaran secara idempoten, atau admin dapat menekan **"Cek Status"**.
 9. Setelah pembayaran dinyatakan `paid`, membership diaktifkan. Jika transaksi `rejected` atau `cancelled`, membership terkait berstatus `cancelled`.
 10. Admin dapat mengirim konfirmasi pembayaran dan informasi masa berlaku melalui WhatsApp.
@@ -274,7 +274,7 @@ Aturan masa berlaku:
 
 Metode pembayaran (fitur inti):
 - **Tunai** (`cash`): admin memverifikasi pembayaran dengan menekan tombol **"Verifikasi Lunas"**.
-- **Non-tunai / Midtrans Sandbox** (`midtrans`): menggunakan Midtrans Snap. Tombol **"Verifikasi Lunas"** tidak tersedia untuk metode ini; sebagai gantinya tersedia tombol **"Cek Status"**.
+- **Non-tunai / Midtrans Sandbox** (`midtrans`): menggunakan Midtrans Snap yang dibuka langsung di dalam aplikasi (in-app WebView). Tombol **"Verifikasi Lunas"** tidak tersedia untuk metode ini; sebagai gantinya tersedia tombol **"Cek Status"**.
 
 Admin dapat membuat transaksi, melihat detail, memilih metode pembayaran, dan memverifikasi atau menolak/membatalkan pembayaran tunai lewat RPC dalam satu transaksi database.
 
@@ -291,8 +291,9 @@ Aturan dampak ke membership:
 ### 5.7 Payment Gateway Midtrans (Fitur Inti — Sandbox)
 
 Alur:
-1. Edge Function `create-payment` (hanya dapat dipanggil oleh admin yang login) membuat transaksi Midtrans Snap dengan `order_id` unik. Harga/nominal diambil langsung dari database, bukan dari aplikasi Flutter.
-2. Aplikasi menampilkan link bayar (`payment_url`) dan tombol **"Kirim via WhatsApp"**.
+1. Edge Function `create-payment` (hanya admin login) membuat transaksi Midtrans Snap dengan `order_id` unik. Harga/nominal diambil langsung dari database, bukan dari aplikasi Flutter.
+2. Aplikasi membuka halaman pembayaran Midtrans Snap langsung di dalam aplikasi melalui **in-app WebView** (tanpa membuka browser eksternal dan tanpa mengirim link pembayaran ke WhatsApp member).
+3. Pengiriman ke WhatsApp hanya untuk **kartu member** setelah pembayaran lunas. Untuk paket berdurasi **1 hari** (`duration_days <= 1`), member tidak perlu dibuatkan/dikirimkan kartu member.
 3. Member membayar melalui metode yang tersedia pada Snap (misalnya QRIS atau Virtual Account Sandbox).
 4. Edge Function `midtrans-webhook` (tanpa verifikasi JWT) menerima notifikasi, memeriksa `signature_key`, nominal, dan `order_id`, lalu memperbarui pembayaran dan membership secara idempoten.
 5. Pemetaan status Midtrans:

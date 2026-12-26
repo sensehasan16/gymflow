@@ -14,7 +14,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../data/dashboard_models.dart';
 import '../providers/dashboard_provider.dart';
 
-/// Halaman Dashboard admin (PRD 5.2).
+/// Halaman Dashboard admin sesuai desain `dashboard/screen.png` dan PRD 5.2.
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
 
@@ -37,7 +37,7 @@ class DashboardPage extends ConsumerWidget {
             ref.invalidate(dashboardSummaryProvider);
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 118),
             children: [
               // Header Admin & Lonceng Perlu Tindakan
               Row(
@@ -68,7 +68,7 @@ class DashboardPage extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: 20,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -83,61 +83,71 @@ class DashboardPage extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
 
-              // Kartu Info Gym (konfigurasi lokal)
+              // Kartu Info Gym dengan foto banner di atas (tanpa badge Buka)
               Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: const BorderSide(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      height: 145,
+                      width: double.infinity,
+                      child: Image.asset(
+                        'assets/images/gym_banner_dashboard.png',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
                           color: AppColors.secondarySurface,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.fitness_center_rounded,
-                          color: AppColors.accentWarm,
+                          child: const Center(
+                            child: Icon(
+                              Icons.fitness_center_rounded,
+                              size: 40,
+                              color: AppColors.accentWarm,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              GymConfig.gymName,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            GymConfig.gymName,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
                             ),
-                            SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  size: 14,
-                                  color: AppColors.accentCyan,
-                                ),
-                                SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    GymConfig.gymAddress,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
-                                    ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 15,
+                                color: AppColors.accentCyan,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  GymConfig.gymAddress,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ],
-                        ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 14),
@@ -151,7 +161,7 @@ class DashboardPage extends ConsumerWidget {
                     ),
                   ),
                 ),
-                error: (err, _) => Card(
+                error: (_, _) => Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -321,7 +331,7 @@ class _DashboardBody extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Grid 2x2 Metrik Member
+        // Grid 2x2 Metrik Member sesuai dashboard/screen.png
         Row(
           children: [
             Expanded(
@@ -330,7 +340,8 @@ class _DashboardBody extends ConsumerWidget {
                 value: '${summary.totalMembers}',
                 subtitle: 'Terdaftar',
                 icon: Icons.badge_outlined,
-                accentColor: AppColors.accentCyan,
+                iconColor: AppColors.accentCyan,
+                valueColor: AppColors.textPrimary,
               ),
             ),
             const SizedBox(width: 12),
@@ -340,7 +351,8 @@ class _DashboardBody extends ConsumerWidget {
                 value: '${summary.activeMembers}',
                 subtitle: 'Membership aktif',
                 icon: Icons.groups_outlined,
-                accentColor: AppColors.success,
+                iconColor: AppColors.success,
+                valueColor: AppColors.textPrimary,
               ),
             ),
           ],
@@ -354,7 +366,8 @@ class _DashboardBody extends ConsumerWidget {
                 value: '${summary.expiringSoonCount}',
                 subtitle: 'Dalam 7 hari',
                 icon: Icons.schedule_rounded,
-                accentColor: AppColors.warning,
+                iconColor: AppColors.warning,
+                valueColor: AppColors.accentWarm,
               ),
             ),
             const SizedBox(width: 12),
@@ -364,15 +377,20 @@ class _DashboardBody extends ConsumerWidget {
                 value: '${summary.expiredCount}',
                 subtitle: 'Perlu perpanjang',
                 icon: Icons.event_busy_outlined,
-                accentColor: AppColors.danger,
+                iconColor: AppColors.danger,
+                valueColor: AppColors.danger,
               ),
             ),
           ],
         ),
         const SizedBox(height: 12),
 
-        // Kartu Pendapatan Bulan Ini & Check-in Hari Ini
+        // Kartu Pendapatan Bulan Ini (tanpa target bulanan)
         Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: AppColors.border),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
@@ -392,7 +410,7 @@ class _DashboardBody extends ConsumerWidget {
                       Text(
                         CurrencyFormatter.format(summary.monthlyRevenue),
                         style: const TextStyle(
-                          fontSize: 22,
+                          fontSize: 24,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -409,11 +427,11 @@ class _DashboardBody extends ConsumerWidget {
                   ),
                 ),
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
-                    color: AppColors.secondarySurface.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.secondarySurface.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
                     Icons.account_balance_wallet_outlined,
@@ -424,14 +442,14 @@ class _DashboardBody extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
 
         // Aksi Cepat (4 tombol penuh di atas navigasi bawah)
         const Text(
           'Aksi Cepat',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -476,7 +494,7 @@ class _DashboardBody extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
 
         // Menunggu Verifikasi
         Row(
@@ -484,7 +502,7 @@ class _DashboardBody extends ConsumerWidget {
           children: [
             const Text(
               'Menunggu Verifikasi',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
             StatusBadge(
               label: '${summary.pendingPayments.length} Menunggu',
@@ -508,35 +526,61 @@ class _DashboardBody extends ConsumerWidget {
                 (item) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: const BorderSide(color: AppColors.border),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 6,
+                        vertical: 14,
                       ),
-                      title: Text(
-                        item.memberName,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        '${item.methodLabel} · ${CurrencyFormatter.format(item.amount)}',
-                        style: const TextStyle(color: AppColors.textSecondary),
-                      ),
-                      trailing: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(0, 38),
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                        ),
-                        onPressed: () =>
-                            context.push('/transaksi/detail/${item.paymentId}'),
-                        child: Text(
-                          item.method == 'cash' ? 'Verifikasi' : 'Detail',
-                        ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.memberName,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${item.methodLabel} · ${CurrencyFormatter.format(item.amount)}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              shape: const StadiumBorder(),
+                              minimumSize: const Size(0, 38),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                            ),
+                            onPressed: () => context.push(
+                              '/transaksi/detail/${item.paymentId}',
+                            ),
+                            child: Text(
+                              item.method == 'cash' ? 'Verifikasi' : 'Detail',
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
 
         // Check-in Terbaru
         Row(
@@ -544,7 +588,7 @@ class _DashboardBody extends ConsumerWidget {
           children: [
             const Text(
               'Check-in Terbaru',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
             TextButton(
               onPressed: () {
@@ -553,7 +597,10 @@ class _DashboardBody extends ConsumerWidget {
               },
               child: const Text(
                 'Lihat Semua',
-                style: TextStyle(color: AppColors.accentCyan),
+                style: TextStyle(
+                  color: AppColors.accentCyan,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -570,36 +617,49 @@ class _DashboardBody extends ConsumerWidget {
           )
         else
           Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: AppColors.border),
+            ),
             child: Column(
-              children: summary.recentCheckIns.map((ci) {
+              children: List.generate(summary.recentCheckIns.length, (index) {
+                final ci = summary.recentCheckIns[index];
                 final isSuccess = ci.result == 'success';
-                return ListTile(
-                  leading: InitialAvatar(name: ci.memberName, radius: 18),
-                  title: Text(
-                    ci.memberName,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    isSuccess
-                        ? 'Berhasil (${ci.method.toUpperCase()})'
-                        : 'Ditolak: ${ci.reason ?? '-'}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isSuccess
-                          ? AppColors.textSecondary
-                          : AppColors.danger,
+                return Column(
+                  children: [
+                    ListTile(
+                      leading: InitialAvatar(name: ci.memberName, radius: 20),
+                      title: Text(
+                        ci.memberName,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        isSuccess
+                            ? 'Berhasil (${ci.method.toUpperCase()})'
+                            : 'Ditolak: ${ci.reason ?? '-'}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isSuccess
+                              ? AppColors.textSecondary
+                              : AppColors.danger,
+                        ),
+                      ),
+                      trailing: Text(
+                        DateFormatter.timeWib(ci.checkedInAt),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: isSuccess
+                              ? AppColors.accentCyan
+                              : AppColors.danger,
+                        ),
+                      ),
                     ),
-                  ),
-                  trailing: Text(
-                    DateFormatter.timeWib(ci.checkedInAt),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isSuccess ? AppColors.accentCyan : AppColors.danger,
-                    ),
-                  ),
+                    if (index < summary.recentCheckIns.length - 1)
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                  ],
                 );
-              }).toList(),
+              }),
             ),
           ),
       ],
@@ -613,20 +673,26 @@ class _StatCard extends StatelessWidget {
     required this.value,
     required this.subtitle,
     required this.icon,
-    required this.accentColor,
+    required this.iconColor,
+    required this.valueColor,
   });
 
   final String label;
   final String value;
   final String subtitle;
   final IconData icon;
-  final Color accentColor;
+  final Color iconColor;
+  final Color valueColor;
 
   @override
   Widget build(BuildContext context) {
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -642,18 +708,16 @@ class _StatCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(icon, size: 18, color: accentColor),
+                Icon(icon, size: 18, color: iconColor),
               ],
             ),
             const SizedBox(height: 8),
             Text(
               value,
               style: TextStyle(
-                fontSize: 24,
+                fontSize: 26,
                 fontWeight: FontWeight.w800,
-                color: accentColor == AppColors.accentCyan
-                    ? AppColors.textPrimary
-                    : accentColor,
+                color: valueColor,
               ),
             ),
             const SizedBox(height: 2),
@@ -686,18 +750,26 @@ class _QuickActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(18),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
         decoration: BoxDecoration(
           color: AppColors.card,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.border),
         ),
         child: Column(
           children: [
-            Icon(icon, color: AppColors.accentCyan, size: 22),
-            const SizedBox(height: 6),
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppColors.secondarySurface.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: AppColors.accentCyan, size: 20),
+            ),
+            const SizedBox(height: 8),
             Text(
               label,
               textAlign: TextAlign.center,
@@ -705,7 +777,7 @@ class _QuickActionButton extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],

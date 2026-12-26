@@ -4,10 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/whatsapp_helper.dart';
+import '../../../shared/widgets/circle_icon_button.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../providers/members_provider.dart';
 
-/// Form tambah / ubah data member (PRD 5.3).
+/// Form tambah / ubah data member sesuai desain `form_member/screen.png`.
 class MemberFormPage extends ConsumerStatefulWidget {
   const MemberFormPage({super.key, this.memberId});
 
@@ -108,9 +109,8 @@ class _MemberFormPageState extends ConsumerState<MemberFormPage> {
       });
 
       if (detailAsync.isLoading) {
-        return Scaffold(
-          appBar: AppBar(title: const Text('Ubah Data Member')),
-          body: const Center(
+        return const Scaffold(
+          body: Center(
             child: CircularProgressIndicator(color: AppColors.accentCyan),
           ),
         );
@@ -118,154 +118,184 @@ class _MemberFormPageState extends ConsumerState<MemberFormPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _isEdit ? 'Ubah Data Member' : 'Tambah Member Baru',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-            const Text(
-              'Lengkapi data keanggotaan gym',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Data Member',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Nama Lengkap',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _nameController,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          hintText: 'Contoh: Budi Santoso',
-                        ),
-                        validator: (v) => (v ?? '').trim().isEmpty
-                            ? 'Nama lengkap wajib diisi.'
-                            : null,
-                      ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'Nomor WhatsApp',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _whatsappController,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          hintText: '+62 812-3456-7890 atau 0812...',
-                        ),
-                        validator: (v) {
-                          final text = (v ?? '').trim();
-                          if (text.isEmpty) {
-                            return 'Nomor WhatsApp wajib diisi.';
-                          }
-                          if (WhatsAppHelper.normalizePhone(text) == null) {
-                            return 'Format nomor WhatsApp tidak valid.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'Jenis Kelamin',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        initialValue: _gender,
-                        dropdownColor: AppColors.card,
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'Laki-laki',
-                            child: Text('Laki-laki'),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    CircleIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      onTap: () => context.pop(),
+                      tooltip: 'Kembali',
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _isEdit
+                                ? 'Ubah Data Member'
+                                : 'Tambah Member Baru',
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                          DropdownMenuItem(
-                            value: 'Perempuan',
-                            child: Text('Perempuan'),
+                          const Text(
+                            'Lengkapi data keanggotaan gym',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => _gender = value);
-                          }
-                        },
                       ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'Alamat (opsional)',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Data Member',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _addressController,
-                        maxLines: 3,
-                        decoration: const InputDecoration(
-                          hintText: 'Contoh: Jl. Melati No. 12, Jakarta Selatan',
+                        const SizedBox(height: 18),
+                        const Text(
+                          'Nama Lengkap',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _nameController,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            hintText: 'Contoh: Budi Santoso',
+                          ),
+                          validator: (v) => (v ?? '').trim().isEmpty
+                              ? 'Nama lengkap wajib diisi.'
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Nomor WhatsApp',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _whatsappController,
+                          keyboardType: TextInputType.phone,
+                          decoration: const InputDecoration(
+                            hintText: '+62 812-3456-7890 atau 0812...',
+                          ),
+                          validator: (v) {
+                            final text = (v ?? '').trim();
+                            if (text.isEmpty) {
+                              return 'Nomor WhatsApp wajib diisi.';
+                            }
+                            if (WhatsAppHelper.normalizePhone(text) == null) {
+                              return 'Format nomor WhatsApp tidak valid.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Jenis Kelamin',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<String>(
+                          initialValue: _gender,
+                          dropdownColor: AppColors.card,
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'Laki-laki',
+                              child: Text('Laki-laki'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Perempuan',
+                              child: Text('Perempuan'),
+                            ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _gender = value);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Alamat (opsional)',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _addressController,
+                          maxLines: 3,
+                          decoration: const InputDecoration(
+                            hintText:
+                                'Contoh: Jl. Melati No. 12, Jakarta Selatan',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton.icon(
-                onPressed: _isSubmitting ? null : _submit,
-                icon: _isSubmitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: AppColors.textOnPrimary,
-                        ),
-                      )
-                    : const Icon(Icons.check_circle_outline_rounded),
-                label: Text(
-                  _isSubmitting
-                      ? 'Menyimpan...'
-                      : (_isEdit ? 'Simpan Perubahan' : 'Simpan Member'),
+                const SizedBox(height: 20),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  onPressed: _isSubmitting ? null : _submit,
+                  icon: _isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: AppColors.textOnPrimary,
+                          ),
+                        )
+                      : const Icon(Icons.check_circle_outline_rounded),
+                  label: Text(
+                    _isSubmitting
+                        ? 'Menyimpan...'
+                        : (_isEdit ? 'Simpan Perubahan' : 'Simpan Member'),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
