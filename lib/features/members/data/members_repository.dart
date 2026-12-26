@@ -14,7 +14,7 @@ class MembersRepository {
         .from('members')
         .select(
           'id, code, name, whatsapp, gender, address, qr_token, qr_active, is_active, created_at, '
-          'memberships(id, start_date, end_date, status, created_at, membership_plans(name))',
+          'memberships(id, start_date, end_date, status, created_at, membership_plans(name, duration_days))',
         )
         .order('created_at', ascending: false);
 
@@ -28,7 +28,7 @@ class MembersRepository {
         .from('members')
         .select(
           'id, code, name, whatsapp, gender, address, qr_token, qr_active, is_active, created_at, '
-          'memberships(id, start_date, end_date, status, created_at, membership_plans(name), payments(id, amount, method, status, created_at))',
+          'memberships(id, start_date, end_date, status, created_at, membership_plans(name, duration_days), payments(id, amount, method, status, created_at))',
         )
         .eq('id', memberId)
         .single();
@@ -161,6 +161,23 @@ class MembersRepository {
         .eq('id', id);
   }
 
+  /// Membuat ulang token QR acak melalui RPC `regenerate_member_qr`.
+  Future<String> regenerateQr(String memberId) async {
+    final result = await _client.rpc(
+      'regenerate_member_qr',
+      params: {'p_member_id': memberId},
+    );
+    return result as String;
+  }
+
+  /// Mengaktifkan atau menonaktifkan QR Code member.
+  Future<void> setQrActive(String memberId, bool qrActive) async {
+    await _client
+        .from('members')
+        .update({'qr_active': qrActive})
+        .eq('id', memberId);
+  }
+
   MemberListItem _mapMemberListItem(Map<String, dynamic> row) {
     final isActive = (row['is_active'] as bool?) ?? true;
     final rawMemberships = List<Map<String, dynamic>>.from(
@@ -197,6 +214,8 @@ class MembersRepository {
     final planMap =
         displayMembership?['membership_plans'] as Map<String, dynamic>?;
     final latestPlanName = planMap?['name'] as String?;
+    final latestPlanDurationDays =
+        (planMap?['duration_days'] as num?)?.toInt();
     final latestEndDate = displayMembership?['end_date'] != null
         ? DateTime.tryParse(displayMembership!['end_date'] as String)
         : null;
@@ -234,6 +253,7 @@ class MembersRepository {
       isActive: isActive,
       createdAt: DateTime.parse(row['created_at'] as String),
       latestPlanName: latestPlanName,
+      latestPlanDurationDays: latestPlanDurationDays,
       latestEndDate: latestEndDate,
       statusCategory: category,
     );

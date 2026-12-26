@@ -1,6 +1,11 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -10,17 +15,171 @@ import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../../memberships/widgets/create_membership_sheet.dart';
+import '../data/member_models.dart';
 import '../providers/members_provider.dart';
+import '../widgets/card_saver_stub.dart'
+    if (dart.library.io) '../widgets/card_saver_io.dart'
+    if (dart.library.js_interop) '../widgets/card_saver_web.dart';
+import '../widgets/member_digital_card.dart';
 
-/// Halaman Detail Member sesuai desain `detail_member/screen.png` dan PRD 5.3.
-class MemberDetailPage extends ConsumerWidget {
+/// Halaman Detail Member sesuai desain `detail_member/screen.png` & PRD 5.3, 5.8.
+class MemberDetailPage extends ConsumerStatefulWidget {
   const MemberDetailPage({super.key, required this.memberId});
 
   final String memberId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final detailAsync = ref.watch(memberDetailProvider(memberId));
+  ConsumerState<MemberDetailPage> createState() => _MemberDetailPageState();
+}
+
+class _MemberDetailPageState extends ConsumerState<MemberDetailPage> {
+  final GlobalKey _cardBoundaryKey = GlobalKey();
+  bool _isBusy = false;
+
+  Future<Uint8List?> _captureCardPng() async {
+    final boundary = _cardBoundaryKey.currentContext?.findRenderObject()
+        as RenderRepaintBoundary?;
+    if (boundary == null) return null;
+    final image = await boundary.toImage(pixelRatio: 3.0);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    return byteData?.buffer.asUint8List();
+  }
+
+  Future<void> _shareCard(MemberListItem member) async {
+    setState(() => _isBusy = true);
+    try {
+      final bytes = await _captureCardPng();
+      if (bytes == null) {
+        throw Exception('Gagal merender gambar kartu.');
+      }
+
+      final file = XFile.fromData(
+        bytes,
+        mimeType: 'image/png',
+        name: 'Kartu_Member_${member.code}.png',
+      );
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [file],
+          text:
+              'Kartu Member Digital GymFlow - ${member.name} (${member.code})',
+        ),
+      );
+    } on MissingPluginException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Plugin berbagi butuh rebuild penuh (stop lalu flutter run ulang), atau gunakan tombol Simpan Kartu.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal membagikan kartu: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _saveCard(MemberListItem member) async {
+    setState(() => _isBusy = true);
+    try {
+      final bytes = await _captureCardPng();
+      if (bytes == null) {
+        throw Exception('Gagal merender gambar kartu.');
+      }
+
+      final fileName = 'Kartu_Member_${member.code}.png';
+      final savedName = await saveCardPng(bytes, fileName);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Kartu disimpan: $savedName')),
+      );
+    } on MissingPluginException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Plugin penyimpanan butuh rebuild penuh (stop lalu flutter run ulang).',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menyimpan kartu: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _regenerateQr(MemberListItem member) async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Buat Ulang QR Code',
+      message:
+          'QR Code lama milik ${member.name} tidak akan berlaku lagi setelah dibuat ulang.',
+      confirmLabel: 'Buat Ulang',
+      isDanger: true,
+    );
+    if (!confirmed) return;
+
+    final repo = ref.read(membersRepositoryProvider);
+    if (repo == null) return;
+
+    setState(() => _isBusy = true);
+    try {
+      await repo.regenerateQr(member.id);
+      ref.invalidate(memberDetailProvider(widget.memberId));
+      ref.invalidate(membersListProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('QR Code baru berhasil dibuat.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal membuat ulang QR: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _toggleQrActive(MemberListItem member) async {
+    final next = !member.qrActive;
+    final confirmed = await showConfirmDialog(
+      context,
+      title: next ? 'Aktifkan QR Code' : 'Nonaktifkan QR Code',
+      message: next
+          ? 'QR Code ${member.name} akan diaktifkan kembali.'
+          : 'Member tidak dapat check-in menggunakan QR Code selama dinonaktifkan.',
+      confirmLabel: next ? 'Aktifkan' : 'Nonaktifkan',
+      isDanger: !next,
+    );
+    if (!confirmed) return;
+
+    final repo = ref.read(membersRepositoryProvider);
+    if (repo == null) return;
+
+    setState(() => _isBusy = true);
+    try {
+      await repo.setQrActive(member.id, next);
+      ref.invalidate(memberDetailProvider(widget.memberId));
+      ref.invalidate(membersListProvider);
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detailAsync = ref.watch(memberDetailProvider(widget.memberId));
 
     return Scaffold(
       body: SafeArea(
@@ -47,7 +206,8 @@ class MemberDetailPage extends ConsumerWidget {
                   ),
                   CircleIconButton(
                     icon: Icons.edit_outlined,
-                    onTap: () => context.push('/member/edit/$memberId'),
+                    onTap: () =>
+                        context.push('/member/edit/${widget.memberId}'),
                     tooltip: 'Ubah Member',
                   ),
                 ],
@@ -65,8 +225,9 @@ class MemberDetailPage extends ConsumerWidget {
                       const Text('Gagal memuat detail member.'),
                       const SizedBox(height: 10),
                       ElevatedButton(
-                        onPressed: () =>
-                            ref.invalidate(memberDetailProvider(memberId)),
+                        onPressed: () => ref.invalidate(
+                          memberDetailProvider(widget.memberId),
+                        ),
                         child: const Text('Coba Lagi'),
                       ),
                     ],
@@ -78,134 +239,79 @@ class MemberDetailPage extends ConsumerWidget {
                     color: AppColors.accentCyan,
                     backgroundColor: AppColors.card,
                     onRefresh: () async =>
-                        ref.invalidate(memberDetailProvider(memberId)),
+                        ref.invalidate(memberDetailProvider(widget.memberId)),
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                       children: [
-                        // Kartu Member Digital sesuai detail_member/screen.png
+                        if (member.isDailyPlanOnly)
+                          Card(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              side: const BorderSide(color: AppColors.border),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        member.name,
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      StatusBadge(
+                                        label: member.statusLabel,
+                                        color: member.statusColor,
+                                        foregroundColor:
+                                            member.statusForegroundColor,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'ID Member: ${member.code}',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.accentCyan,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  const Text(
+                                    'Paket Harian (1 hari) tidak memerlukan kartu member digital.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else
+                          MemberDigitalCard(
+                            member: member,
+                            cardKey: _cardBoundaryKey,
+                          ),
+
+                        const SizedBox(height: 12),
+
+                        // Informasi Kontak Member
                         Card(
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(22),
+                            borderRadius: BorderRadius.circular(18),
                             side: const BorderSide(color: AppColors.border),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.all(18),
+                            padding: const EdgeInsets.all(14),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    const Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'GYMFLOW',
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 1.1,
-                                          ),
-                                        ),
-                                        Text(
-                                          'Kartu Member Digital',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    StatusBadge(
-                                      label: member.statusLabel,
-                                      color: member.statusColor,
-                                      foregroundColor:
-                                          member.statusForegroundColor,
-                                    ),
-                                  ],
-                                ),
-                                const Divider(height: 24),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            member.name,
-                                            style: const TextStyle(
-                                              fontSize: 20,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            'ID Member: ${member.code}',
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.accentCyan,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 10),
-                                          Text(
-                                            member.latestPlanName ??
-                                                'Belum Ada Paket',
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.accentWarm,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            member.latestEndDate != null
-                                                ? 'Berlaku sampai ${DateFormatter.fullDate(member.latestEndDate!)}'
-                                                : 'Aktifkan paket pada Tahap 6',
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: AppColors.textSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    // Kotak QR placeholder (diisi qr_flutter pada Tahap 8)
-                                    Container(
-                                      width: 84,
-                                      height: 84,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.qr_code_2_rounded,
-                                            size: 48,
-                                            color: AppColors.background,
-                                          ),
-                                          Text(
-                                            'Tahap 8',
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.background,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const Divider(height: 24),
                                 _InfoRow(
                                   label: 'WhatsApp',
                                   value: '+${member.whatsapp}',
@@ -226,13 +332,48 @@ class MemberDetailPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 14),
 
-                        // Tombol Buat / Perpanjang Membership & Aktifkan / Nonaktifkan
+                        // Tombol Bagikan & Simpan Kartu (tidak tampil untuk paket 1 hari)
+                        if (!member.isDailyPlanOnly) ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  onPressed: _isBusy
+                                      ? null
+                                      : () => _shareCard(member),
+                                  icon: const Icon(Icons.share_rounded),
+                                  label: const Text('Bagikan Kartu'),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  onPressed: _isBusy
+                                      ? null
+                                      : () => _saveCard(member),
+                                  icon: const Icon(Icons.download_rounded),
+                                  label: const Text('Simpan Kartu'),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+
+                        // Tombol Perpanjang & Buat Ulang QR
                         Row(
                           children: [
                             Expanded(
-                              child: ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
                                   shape: const StadiumBorder(),
+                                  backgroundColor: AppColors.card,
                                 ),
                                 onPressed: member.isActive
                                     ? () => showCreateMembershipSheet(
@@ -252,7 +393,53 @@ class MemberDetailPage extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            if (!member.isDailyPlanOnly) ...[
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    shape: const StadiumBorder(),
+                                    backgroundColor: AppColors.card,
+                                  ),
+                                  onPressed: _isBusy
+                                      ? null
+                                      : () => _regenerateQr(member),
+                                  icon: const Icon(Icons.qr_code_rounded),
+                                  label: const Text('Buat Ulang QR'),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Tombol Nonaktifkan QR & Nonaktifkan Member
+                        Row(
+                          children: [
+                            if (!member.isDailyPlanOnly) ...[
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    shape: const StadiumBorder(),
+                                    backgroundColor: AppColors.card,
+                                  ),
+                                  onPressed: _isBusy
+                                      ? null
+                                      : () => _toggleQrActive(member),
+                                  icon: Icon(
+                                    member.qrActive
+                                        ? Icons.qr_code_2_outlined
+                                        : Icons.qr_code_scanner_rounded,
+                                  ),
+                                  label: Text(
+                                    member.qrActive
+                                        ? 'Nonaktifkan QR'
+                                        : 'Aktifkan QR',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                            ],
                             Expanded(
                               child: OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
@@ -293,7 +480,7 @@ class MemberDetailPage extends ConsumerWidget {
                                     nextActive,
                                   );
                                   ref.invalidate(
-                                    memberDetailProvider(memberId),
+                                    memberDetailProvider(widget.memberId),
                                   );
                                   ref.invalidate(membersListProvider);
                                   ref.invalidate(dashboardSummaryProvider);

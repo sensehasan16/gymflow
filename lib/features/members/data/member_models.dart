@@ -25,6 +25,7 @@ class MemberListItem {
     required this.statusCategory,
     this.address,
     this.latestPlanName,
+    this.latestPlanDurationDays,
     this.latestEndDate,
   });
 
@@ -39,8 +40,13 @@ class MemberListItem {
   final bool isActive;
   final DateTime createdAt;
   final String? latestPlanName;
+  final int? latestPlanDurationDays;
   final DateTime? latestEndDate;
   final MemberStatusCategory statusCategory;
+
+  /// Paket harian (durasi <= 1 hari) tidak memerlukan kartu member digital.
+  bool get isDailyPlanOnly =>
+      latestPlanDurationDays != null && latestPlanDurationDays! <= 1;
 
   String get statusLabel {
     switch (statusCategory) {
