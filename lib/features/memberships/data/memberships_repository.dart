@@ -43,12 +43,43 @@ class MembershipsRepository {
 
   /// Membuat membership `pending_payment` dan transaksi `payments` berstatus `pending`.
   /// Harga diambil dari database `membership_plans.price`.
+  /// Member yang masih memiliki membership aktif atau menunggu pembayaran tidak dapat memilih paket lain.
   Future<CreateMembershipResult> createMembershipWithPayment({
     required String memberId,
     required String planId,
     required String method,
     String? reference,
   }) async {
+    final nowWib = DateTime.now().toUtc().add(const Duration(hours: 7));
+    final todayWibStr = DateTime(
+      nowWib.year,
+      nowWib.month,
+      nowWib.day,
+    ).toIso8601String().split('T').first;
+
+    final existingRows = await _client
+        .from('memberships')
+        .select('id, status, end_date')
+        .eq('member_id', memberId)
+        .inFilter('status', ['active', 'pending_payment']);
+
+    for (final row in List<Map<String, dynamic>>.from(existingRows as List)) {
+      final status = row['status'] as String?;
+      final endDateStr = row['end_date'] as String?;
+      if (status == 'pending_payment') {
+        throw Exception(
+          'Member masih memiliki transaksi yang menunggu pembayaran.',
+        );
+      }
+      if (status == 'active' &&
+          endDateStr != null &&
+          endDateStr.compareTo(todayWibStr) >= 0) {
+        throw Exception(
+          'Member sudah memiliki paket aktif. Tidak dapat memiliki 2 paket sekaligus.',
+        );
+      }
+    }
+
     final planRow = await _client
         .from('membership_plans')
         .select('price, is_active')

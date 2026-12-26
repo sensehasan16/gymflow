@@ -116,13 +116,23 @@ class _CreateMembershipSheetState
   @override
   Widget build(BuildContext context) {
     final membersAsync = ref.watch(membersListProvider);
+    final membershipsAsync = ref.watch(membershipsListProvider);
     final plansAsync = ref.watch(activeMembershipPlansProvider);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    final allMemberships = membershipsAsync.asData?.value ?? const [];
+    final blockedMemberIds = allMemberships
+        .where((m) => m.isCurrentlyActive || m.status == 'pending_payment')
+        .map((m) => m.memberId)
+        .toSet();
 
     final members = (membersAsync.asData?.value ?? const <MemberListItem>[])
         .where((m) => m.isActive)
         .toList();
     final plans = plansAsync.asData?.value ?? const <MembershipPlan>[];
+    final isSelectedMemberBlocked =
+        _selectedMemberId != null &&
+        blockedMemberIds.contains(_selectedMemberId);
 
     if (_selectedPlanId == null && plans.isNotEmpty) {
       _selectedPlanId = plans.first.id;
@@ -163,7 +173,17 @@ class _CreateMembershipSheetState
                     .map(
                       (m) => DropdownMenuItem(
                         value: m.id,
-                        child: Text('${m.name} (${m.code})'),
+                        enabled: !blockedMemberIds.contains(m.id),
+                        child: Text(
+                          blockedMemberIds.contains(m.id)
+                              ? '${m.name} (${m.code}) - Sudah punya paket'
+                              : '${m.name} (${m.code})',
+                          style: TextStyle(
+                            color: blockedMemberIds.contains(m.id)
+                                ? AppColors.textSecondary
+                                : AppColors.textPrimary,
+                          ),
+                        ),
                       ),
                     )
                     .toList(),
@@ -264,10 +284,27 @@ class _CreateMembershipSheetState
                   ),
                 ),
               ],
+              if (isSelectedMemberBlocked) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.danger.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.danger),
+                  ),
+                  child: const Text(
+                    'Member ini masih memiliki paket aktif atau pembayaran tertunda. Tidak dapat memilih paket lain sekaligus.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(shape: const StadiumBorder()),
-                onPressed: _isSubmitting ? null : _submit,
+                onPressed: (_isSubmitting || isSelectedMemberBlocked)
+                    ? null
+                    : _submit,
                 child: Text(
                   _isSubmitting
                       ? 'Memproses...'

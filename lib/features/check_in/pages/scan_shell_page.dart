@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/top_segment_tabs.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
+import '../widgets/check_in_history_tab_view.dart';
+import '../widgets/qr_scanner_tab_view.dart';
 
 /// Halaman induk menu Scan dengan tab atas: Scan QR, Riwayat, Trainer, Booking.
 /// Posisi tab tersimpan di [scanTabIndexProvider] saat berpindah menu.
@@ -25,14 +27,14 @@ class ScanShellPage extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 _titles[selectedTab],
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: 24,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -43,19 +45,13 @@ class ScanShellPage extends ConsumerWidget {
                 onChanged: (index) =>
                     ref.read(scanTabIndexProvider.notifier).setIndex(index),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Expanded(
                 child: IndexedStack(
                   index: selectedTab,
                   children: const [
-                    _ScanSubPlaceholder(
-                      text:
-                          'Pemindai QR & input ID manual akan aktif pada Tahap 9.',
-                    ),
-                    _ScanSubPlaceholder(
-                      text:
-                          'Riwayat kunjungan member akan dimuat pada Tahap 10.',
-                    ),
+                    QrScannerTabView(),
+                    CheckInHistoryTabView(),
                     _ScanSubPlaceholder(
                       text: 'Data trainer akan dimuat pada Tahap 11.',
                     ),

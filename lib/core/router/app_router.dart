@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/pages/login_page.dart';
+import '../../features/check_in/data/check_in_models.dart';
 import '../../features/check_in/pages/scan_result_page.dart';
 import '../../features/check_in/pages/scan_shell_page.dart';
 import '../../features/dashboard/pages/dashboard_page.dart';
@@ -90,12 +91,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/scan/berhasil',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const ScanResultPage(isSuccess: true),
+        builder: (context, state) => ScanResultPage(
+          isSuccess: true,
+          result: state.extra as CheckInResult?,
+        ),
       ),
       GoRoute(
         path: '/scan/ditolak',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const ScanResultPage(isSuccess: false),
+        builder: (context, state) => ScanResultPage(
+          isSuccess: false,
+          result: state.extra as CheckInResult?,
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

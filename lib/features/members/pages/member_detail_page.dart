@@ -370,27 +370,41 @@ class _MemberDetailPageState extends ConsumerState<MemberDetailPage> {
                         Row(
                           children: [
                             Expanded(
-                              child: OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  shape: const StadiumBorder(),
-                                  backgroundColor: AppColors.card,
-                                ),
-                                onPressed: member.isActive
-                                    ? () => showCreateMembershipSheet(
-                                        context,
-                                        ref,
-                                        preselectedMemberId: member.id,
-                                        title: member.latestPlanName != null
-                                            ? 'Perpanjang Membership'
-                                            : 'Buat Membership Baru',
-                                      )
-                                    : null,
-                                icon: const Icon(Icons.autorenew_rounded),
-                                label: Text(
-                                  member.latestPlanName != null
-                                      ? 'Perpanjang'
-                                      : 'Buat Paket',
-                                ),
+                              child: Builder(
+                                builder: (context) {
+                                  final hasOngoingMembership = detail.memberships
+                                      .any(
+                                        (m) =>
+                                            m.status == 'active' ||
+                                            m.status == 'pending_payment',
+                                      );
+                                  final canBuyPackage =
+                                      member.isActive && !hasOngoingMembership;
+                                  return OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      shape: const StadiumBorder(),
+                                      backgroundColor: AppColors.card,
+                                    ),
+                                    onPressed: canBuyPackage
+                                        ? () => showCreateMembershipSheet(
+                                            context,
+                                            ref,
+                                            preselectedMemberId: member.id,
+                                            title: member.latestPlanName != null
+                                                ? 'Perpanjang Membership'
+                                                : 'Buat Membership Baru',
+                                          )
+                                        : null,
+                                    icon: const Icon(Icons.autorenew_rounded),
+                                    label: Text(
+                                      hasOngoingMembership
+                                          ? 'Paket Aktif'
+                                          : (member.latestPlanName != null
+                                                ? 'Perpanjang'
+                                                : 'Buat Paket'),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                             if (!member.isDailyPlanOnly) ...[

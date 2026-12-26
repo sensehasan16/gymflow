@@ -237,7 +237,7 @@ class _MembershipCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final needsRenew = record.isExpiringSoon || record.isExpiredState;
+    final canRenew = record.isExpiredState;
     String subtitle;
     Color subtitleColor = AppColors.textSecondary;
 
@@ -292,7 +292,7 @@ class _MembershipCard extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 8),
-            if (needsRenew)
+            if (canRenew)
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   shape: const StadiumBorder(),
