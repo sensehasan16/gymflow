@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/initial_avatar.dart';
 import '../../../shared/widgets/status_badge.dart';
@@ -141,17 +142,22 @@ class _TrainerCard extends ConsumerWidget {
                             ],
                           ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          trainer.specialization,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
+                        if (trainer.description != null &&
+                            trainer.description!.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            trainer.description!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
-                        ),
+                        ],
                         const SizedBox(height: 4),
                         Text(
-                          '${trainer.activeClientCount} Klien Aktif',
+                          '${CurrencyFormatter.format(trainer.sessionPrice)}/sesi · ${trainer.activeClientCount} Klien Aktif',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,

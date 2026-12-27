@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../shared/widgets/initial_avatar.dart';
 import '../../../shared/widgets/status_badge.dart';
@@ -50,9 +52,12 @@ class BookingsTabView extends ConsumerWidget {
         final filtered = selectedDate == null
             ? bookings
             : bookings.where((b) {
-                return b.bookingDate.year == selectedDate.year &&
-                    b.bookingDate.month == selectedDate.month &&
-                    b.bookingDate.day == selectedDate.day;
+                return b.dates.any(
+                  (d) =>
+                      d.year == selectedDate.year &&
+                      d.month == selectedDate.month &&
+                      d.day == selectedDate.day,
+                );
               }).toList();
 
         return RefreshIndicator(
@@ -219,111 +224,154 @@ class _BookingCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final datesLabel = booking.dates.length <= 1
+        ? (booking.dates.isNotEmpty
+              ? DateFormatter.shortDate(booking.dates.first)
+              : '-')
+        : '${booking.dates.length} hari (${DateFormatter.shortDate(booking.dates.first)}, ...)';
+
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: AppColors.border),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                InitialAvatar(name: booking.trainerName, radius: 22),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      child: InkWell(
+        onTap: () => context.push('/booking/${booking.id}'),
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  InitialAvatar(name: booking.trainerName, radius: 22),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${booking.trainerName} · ${booking.memberName}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$datesLabel · ${booking.timeRange}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.accentCyan,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          booking.hasRecordedPrice
+                              ? CurrencyFormatter.format(booking.totalAmount!)
+                              : 'Harga belum dicatat',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: booking.hasRecordedPrice
+                                ? AppColors.textPrimary
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
-                        '${booking.trainerName} · ${booking.memberName}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      StatusBadge(
+                        label: booking.statusLabel,
+                        color: booking.statusColor,
+                        foregroundColor: booking.statusForegroundColor,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${DateFormatter.shortDate(booking.bookingDate)} · ${booking.timeRange}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.accentCyan,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      const SizedBox(height: 6),
+                      StatusBadge(
+                        label: booking.paymentStatusLabel,
+                        color: booking.paymentStatusColor,
                       ),
                     ],
                   ),
-                ),
-                StatusBadge(
-                  label: booking.statusLabel,
-                  color: booking.statusColor,
-                  foregroundColor: booking.statusForegroundColor,
+                ],
+              ),
+              if (booking.notes != null && booking.notes!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  booking.notes!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
-            ),
-            if (booking.notes != null && booking.notes!.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                booking.notes!,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (booking.status == 'pending') ...[
+                    _StatusActionChip(
+                      label: 'Setujui',
+                      color: AppColors.success,
+                      onTap: () => _updateStatus(context, ref, 'approved'),
+                    ),
+                    if (booking.canCancelOrReject)
+                      _StatusActionChip(
+                        label: 'Tolak',
+                        color: AppColors.danger,
+                        onTap: () => _updateStatus(context, ref, 'rejected'),
+                      ),
+                  ],
+                  if (booking.status == 'approved') ...[
+                    _StatusActionChip(
+                      label: 'Selesai',
+                      color: AppColors.accentCyan,
+                      onTap: () => _updateStatus(context, ref, 'completed'),
+                    ),
+                    if (booking.canCancelOrReject)
+                      _StatusActionChip(
+                        label: 'Batalkan',
+                        color: AppColors.secondarySurface,
+                        onTap: () => _updateStatus(context, ref, 'cancelled'),
+                      ),
+                  ],
+                  if (booking.memberWhatsapp.isNotEmpty)
+                    _StatusActionChip(
+                      label: 'WhatsApp',
+                      color: AppColors.primaryButton,
+                      onTap: () {
+                        final datesText = booking.dates
+                            .map(DateFormatter.shortDate)
+                            .join(', ');
+                        final totalText = booking.hasRecordedPrice
+                            ? CurrencyFormatter.format(booking.totalAmount!)
+                            : '-';
+                        showWhatsAppPreviewSheet(
+                          context,
+                          ref,
+                          memberId: booking.memberId,
+                          memberName: booking.memberName,
+                          memberCode: booking.memberCode,
+                          whatsapp: booking.memberWhatsapp,
+                          allowMemberCardTemplate: false,
+                          initialTemplate: WhatsAppTemplateType.trainerBooking,
+                          customMessage:
+                              'Halo ${booking.memberName}, jadwal sesi latihan Anda bersama ${booking.trainerName} '
+                              'pada tanggal $datesText pukul ${booking.timeRange} '
+                              'berstatus ${booking.statusLabel} (Total: $totalText · ${booking.paymentStatusLabel}).',
+                        );
+                      },
+                    ),
+                ],
               ),
             ],
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                if (booking.status == 'pending') ...[
-                  _StatusActionChip(
-                    label: 'Setujui',
-                    color: AppColors.success,
-                    onTap: () => _updateStatus(context, ref, 'approved'),
-                  ),
-                  _StatusActionChip(
-                    label: 'Tolak',
-                    color: AppColors.danger,
-                    onTap: () => _updateStatus(context, ref, 'rejected'),
-                  ),
-                ],
-                if (booking.status == 'approved') ...[
-                  _StatusActionChip(
-                    label: 'Selesai',
-                    color: AppColors.accentCyan,
-                    onTap: () => _updateStatus(context, ref, 'completed'),
-                  ),
-                  _StatusActionChip(
-                    label: 'Batalkan',
-                    color: AppColors.secondarySurface,
-                    onTap: () => _updateStatus(context, ref, 'cancelled'),
-                  ),
-                ],
-                if (booking.memberWhatsapp.isNotEmpty)
-                  _StatusActionChip(
-                    label: 'WhatsApp',
-                    color: AppColors.primaryButton,
-                    onTap: () => showWhatsAppPreviewSheet(
-                      context,
-                      ref,
-                      memberId: booking.memberId,
-                      memberName: booking.memberName,
-                      memberCode: booking.memberCode,
-                      whatsapp: booking.memberWhatsapp,
-                      allowMemberCardTemplate: false,
-                      initialTemplate: WhatsAppTemplateType.trainerBooking,
-                      customMessage:
-                          'Halo ${booking.memberName}, jadwal sesi latihan Anda bersama ${booking.trainerName} '
-                          'pada ${DateFormatter.fullDate(booking.bookingDate)} pukul ${booking.timeRange} '
-                          'berstatus ${booking.statusLabel}.',
-                    ),
-                  ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );

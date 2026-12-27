@@ -38,3 +38,12 @@ final trainerBookingsProvider = FutureProvider<List<TrainerBookingModel>>((
   if (repo == null) return const [];
   return repo.fetchBookings();
 });
+
+final bookingDetailProvider =
+    FutureProvider.family<TrainerBookingModel, String>((ref, bookingId) async {
+      final repo = ref.watch(trainersRepositoryProvider);
+      if (repo == null) {
+        throw StateError('Konfigurasi Supabase belum diisi.');
+      }
+      return repo.fetchBookingDetail(bookingId);
+    });

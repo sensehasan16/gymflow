@@ -33,6 +33,8 @@ class ReportSummary {
   const ReportSummary({
     required this.periodLabel,
     required this.totalRevenue,
+    required this.trainerRevenue,
+    required this.trainerPaidCount,
     required this.totalCheckIns,
     required this.avgCheckInsPerDay,
     required this.newMembersCount,
@@ -48,6 +50,8 @@ class ReportSummary {
 
   final String periodLabel;
   final int totalRevenue;
+  final int trainerRevenue;
+  final int trainerPaidCount;
   final int totalCheckIns;
   final double avgCheckInsPerDay;
   final int newMembersCount;
@@ -63,6 +67,8 @@ class ReportSummary {
   factory ReportSummary.empty(ReportPeriod period) => ReportSummary(
         periodLabel: period.label,
         totalRevenue: 0,
+        trainerRevenue: 0,
+        trainerPaidCount: 0,
         totalCheckIns: 0,
         avgCheckInsPerDay: 0,
         newMembersCount: 0,

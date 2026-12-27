@@ -48,12 +48,18 @@ class ReportsRepository {
       _client
           .from('memberships')
           .select('member_id, status, end_date, membership_plans(name)'),
+      _client
+          .from('trainer_bookings')
+          .select('total_amount, paid_at')
+          .eq('payment_status', 'paid')
+          .gte('paid_at', startUtc.toIso8601String()),
     ]);
 
     final paymentRows = List<Map<String, dynamic>>.from(results[0] as List);
     final checkInRows = List<Map<String, dynamic>>.from(results[1] as List);
     final newMemberRows = List<Map<String, dynamic>>.from(results[2] as List);
     final membershipRows = List<Map<String, dynamic>>.from(results[3] as List);
+    final trainerPaidRows = List<Map<String, dynamic>>.from(results[4] as List);
 
     var totalRevenue = 0;
     var paidCount = 0;
@@ -169,9 +175,28 @@ class ReportsRepository {
         .map((k) => RevenueBucket(label: k, amount: bucketTotals[k] ?? 0))
         .toList();
 
+    var trainerRevenue = 0;
+    var trainerPaidCount = 0;
+    for (final tb in trainerPaidRows) {
+      final paidAtStr = tb['paid_at'] as String?;
+      final amount = (tb['total_amount'] as num?)?.toInt() ?? 0;
+      if (paidAtStr == null || amount <= 0) continue;
+
+      final paidWib = DateTime.parse(paidAtStr).toUtc().add(
+        const Duration(hours: 7),
+      );
+      final paidDateWib = DateTime(paidWib.year, paidWib.month, paidWib.day);
+      if (!paidDateWib.isBefore(startWib)) {
+        trainerRevenue += amount;
+        trainerPaidCount++;
+      }
+    }
+
     return ReportSummary(
       periodLabel: period.label,
       totalRevenue: totalRevenue,
+      trainerRevenue: trainerRevenue,
+      trainerPaidCount: trainerPaidCount,
       totalCheckIns: totalCheckIns,
       avgCheckInsPerDay: avgCheckIns,
       newMembersCount: newMemberRows.length,

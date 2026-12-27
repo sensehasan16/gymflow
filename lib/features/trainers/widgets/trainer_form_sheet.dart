@@ -35,7 +35,7 @@ class _TrainerFormSheetState extends ConsumerState<_TrainerFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _whatsappController;
-  late final TextEditingController _specController;
+  late final TextEditingController _priceController;
   late final TextEditingController _descController;
   bool _isSubmitting = false;
 
@@ -48,8 +48,10 @@ class _TrainerFormSheetState extends ConsumerState<_TrainerFormSheet> {
     _whatsappController = TextEditingController(
       text: widget.trainer?.whatsapp ?? '',
     );
-    _specController = TextEditingController(
-      text: widget.trainer?.specialization ?? '',
+    _priceController = TextEditingController(
+      text: widget.trainer != null && widget.trainer!.sessionPrice > 0
+          ? '${widget.trainer!.sessionPrice}'
+          : '',
     );
     _descController = TextEditingController(
       text: widget.trainer?.description ?? '',
@@ -60,7 +62,7 @@ class _TrainerFormSheetState extends ConsumerState<_TrainerFormSheet> {
   void dispose() {
     _nameController.dispose();
     _whatsappController.dispose();
-    _specController.dispose();
+    _priceController.dispose();
     _descController.dispose();
     super.dispose();
   }
@@ -72,19 +74,20 @@ class _TrainerFormSheetState extends ConsumerState<_TrainerFormSheet> {
 
     setState(() => _isSubmitting = true);
     try {
+      final sessionPrice = int.parse(_priceController.text.trim());
       if (_isEdit) {
         await repo.updateTrainer(
           id: widget.trainer!.id,
           name: _nameController.text,
           whatsapp: _whatsappController.text,
-          specialization: _specController.text,
+          sessionPrice: sessionPrice,
           description: _descController.text,
         );
       } else {
         await repo.createTrainer(
           name: _nameController.text,
           whatsapp: _whatsappController.text,
-          specialization: _specController.text,
+          sessionPrice: sessionPrice,
           description: _descController.text,
         );
       }
@@ -161,14 +164,19 @@ class _TrainerFormSheetState extends ConsumerState<_TrainerFormSheet> {
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
-                  controller: _specController,
+                  controller: _priceController,
+                  keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: 'Spesialisasi',
-                    hintText: 'Strength & Conditioning',
+                    labelText: 'Harga per Sesi (Rp)',
+                    hintText: 'Contoh: 150000',
                   ),
-                  validator: (v) => (v ?? '').trim().isEmpty
-                      ? 'Spesialisasi wajib diisi.'
-                      : null,
+                  validator: (v) {
+                    final parsed = int.tryParse((v ?? '').trim());
+                    if (parsed == null || parsed <= 0) {
+                      return 'Harga per sesi wajib lebih dari 0.';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

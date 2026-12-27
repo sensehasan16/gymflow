@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../members/data/member_models.dart';
 import '../../members/providers/members_provider.dart';
@@ -30,11 +31,18 @@ class _BookingFormSheet extends ConsumerStatefulWidget {
 class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
   String? _memberId;
   String? _trainerId;
-  DateTime _date = DateTime.now();
+  final List<DateTime> _selectedDates = [];
   TimeOfDay _startTime = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _endTime = const TimeOfDay(hour: 10, minute: 0);
   final _notesController = TextEditingController();
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final nowWib = DateTime.now().toUtc().add(const Duration(hours: 7));
+    _selectedDates.add(DateTime(nowWib.year, nowWib.month, nowWib.day));
+  }
 
   @override
   void dispose() {
@@ -45,12 +53,49 @@ class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
   String _formatTimeOfDay(TimeOfDay t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
+  DateTime get _todayWib {
+    final nowWib = DateTime.now().toUtc().add(const Duration(hours: 7));
+    return DateTime(nowWib.year, nowWib.month, nowWib.day);
+  }
+
+  Future<void> _addDate() async {
+    final today = _todayWib;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDates.isNotEmpty ? _selectedDates.last : today,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
+    );
+    if (picked == null) return;
+
+    final normalized = DateTime(picked.year, picked.month, picked.day);
+    if (_selectedDates.any((d) => d == normalized)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tanggal tersebut sudah dipilih.')),
+      );
+      return;
+    }
+
+    setState(() {
+      _selectedDates.add(normalized);
+      _selectedDates.sort();
+    });
+  }
+
   Future<void> _submit() async {
     if (_memberId == null || _trainerId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Pilih member dan trainer terlebih dahulu.'),
         ),
+      );
+      return;
+    }
+
+    if (_selectedDates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pilih minimal satu tanggal booking.')),
       );
       return;
     }
@@ -71,10 +116,10 @@ class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
 
     setState(() => _isSubmitting = true);
     try {
-      await repo.createBooking(
+      await repo.createBookingMultiDate(
         memberId: _memberId!,
         trainerId: _trainerId!,
-        bookingDate: _date,
+        dates: _selectedDates,
         startTime: '${_formatTimeOfDay(_startTime)}:00',
         endTime: '${_formatTimeOfDay(_endTime)}:00',
         notes: _notesController.text,
@@ -89,10 +134,20 @@ class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
       );
     } catch (e) {
       if (!mounted) return;
-      final text = e.toString().toLowerCase().contains('tumpang tindih')
-          ? 'Jadwal trainer bentrok dengan booking lain yang masih menunggu atau terjadwal.'
-          : 'Gagal menyimpan booking: $e';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      final raw = e.toString();
+      final lower = raw.toLowerCase();
+      String message = 'Gagal menyimpan booking: $raw';
+      if (lower.contains('bentrok')) {
+        final match = RegExp(
+          r'Jadwal trainer bentrok pada tanggal:[^,\n]*([0-9A-Za-z ,-]+)?',
+        ).firstMatch(raw);
+        message = match != null
+            ? match.group(0)!
+            : 'Jadwal trainer bentrok pada salah satu tanggal yang dipilih.';
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -108,6 +163,13 @@ class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
             const <TrainerModel>[])
         .where((t) => t.isActive)
         .toList();
+
+    final selectedTrainer = trainers
+        .where((t) => t.id == _trainerId)
+        .firstOrNull;
+    final previewTotal = selectedTrainer != null
+        ? selectedTrainer.sessionPrice * _selectedDates.length
+        : 0;
 
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
@@ -149,31 +211,65 @@ class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
                     .map(
                       (t) => DropdownMenuItem(
                         value: t.id,
-                        child: Text('${t.name} · ${t.specialization}'),
+                        child: Text(
+                          '${t.name} · ${CurrencyFormatter.format(t.sessionPrice)}/sesi',
+                        ),
                       ),
                     )
                     .toList(),
                 onChanged: (v) => setState(() => _trainerId = v),
               ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _date,
-                    firstDate: DateTime.now().subtract(
-                      const Duration(days: 7),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Tanggal Sesi (${_selectedDates.length} hari)',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                     ),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
-                  );
-                  if (picked != null) {
-                    setState(() => _date = picked);
-                  }
-                },
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text('Tanggal: ${DateFormatter.fullDate(_date)}'),
+                  ),
+                  TextButton.icon(
+                    onPressed: _addDate,
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text(
+                      'Tambah Tanggal',
+                      style: TextStyle(color: AppColors.accentCyan),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
+              if (_selectedDates.isEmpty)
+                const Text(
+                  'Belum ada tanggal dipilih.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _selectedDates.map((d) {
+                    return InputChip(
+                      label: Text(
+                        DateFormatter.shortDate(d),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      backgroundColor: AppColors.background,
+                      deleteIconColor: AppColors.danger,
+                      onDeleted: _selectedDates.length > 1
+                          ? () => setState(() => _selectedDates.remove(d))
+                          : null,
+                    );
+                  }).toList(),
+                ),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(
@@ -216,6 +312,47 @@ class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
                   hintText: 'Contoh: Fokus latihan upper body',
                 ),
               ),
+              if (selectedTrainer != null) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Ringkasan Biaya (Tunai)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${_selectedDates.length} hari × ${CurrencyFormatter.format(selectedTrainer.sessionPrice)}',
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                          Text(
+                            CurrencyFormatter.format(previewTotal),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.accentCyan,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(shape: const StadiumBorder()),

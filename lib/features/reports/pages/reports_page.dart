@@ -6,16 +6,116 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../data/report_models.dart';
 import '../providers/reports_provider.dart';
+import '../services/report_excel_exporter.dart';
+import '../services/report_pdf_exporter.dart';
 
 /// Halaman Laporan operasional & grafik sesuai desain `laporan/screen.png` & PRD 5.12.
-/// Tombol Unduh PDF disembunyikan hingga Tahap 15.
-class ReportsPage extends ConsumerWidget {
+class ReportsPage extends ConsumerStatefulWidget {
   const ReportsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReportsPage> createState() => _ReportsPageState();
+}
+
+class _ReportsPageState extends ConsumerState<ReportsPage> {
+  bool _isExporting = false;
+
+  Future<void> _showExportOptions(
+    ReportSummary report,
+    ReportPeriod period,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Unduh Laporan (${period.label})',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Pilih format laporan yang ingin diekspor sesuai periode aktif.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(shape: const StadiumBorder()),
+                onPressed: () async {
+                  Navigator.of(sheetCtx).pop();
+                  await _exportPdf(report, period);
+                },
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('Ekspor PDF'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+                onPressed: () async {
+                  Navigator.of(sheetCtx).pop();
+                  await _exportExcel(report, period);
+                },
+                icon: const Icon(Icons.table_chart_outlined),
+                label: const Text('Ekspor Excel (.xlsx)'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _exportPdf(ReportSummary report, ReportPeriod period) async {
+    setState(() => _isExporting = true);
+    try {
+      await ReportPdfExporter.exportAndPrint(report: report, period: period);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengekspor PDF: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  Future<void> _exportExcel(ReportSummary report, ReportPeriod period) async {
+    setState(() => _isExporting = true);
+    try {
+      final fileName = await ReportExcelExporter.exportExcel(
+        report: report,
+        period: period,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Laporan Excel berhasil dibuat: $fileName')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengekspor Excel: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final selectedPeriod = ref.watch(reportPeriodProvider);
     final reportAsync = ref.watch(reportSummaryProvider);
+    final currentReport = reportAsync.asData?.value;
 
     return Scaffold(
       body: SafeArea(
@@ -26,17 +126,54 @@ class ReportsPage extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 118),
             children: [
-              const Text(
-                'Laporan',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Ringkasan kinerja ${selectedPeriod.label}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Laporan',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Ringkasan kinerja ${selectedPeriod.label}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      shape: const StadiumBorder(),
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    onPressed: (_isExporting || currentReport == null)
+                        ? null
+                        : () => _showExportOptions(
+                            currentReport,
+                            selectedPeriod,
+                          ),
+                    icon: _isExporting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.textOnPrimary,
+                            ),
+                          )
+                        : const Icon(Icons.download_rounded, size: 18),
+                    label: const Text('Unduh'),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               SingleChildScrollView(
@@ -134,7 +271,7 @@ class _ReportsBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Ringkasan Pendapatan & Total Check-in
+        // Ringkasan Pendapatan Membership & Total Check-in
         Row(
           children: [
             Expanded(
@@ -149,7 +286,7 @@ class _ReportsBody extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Pendapatan',
+                        'Pendapatan Membership',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
@@ -218,6 +355,65 @@ class _ReportsBody extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 12),
+
+        // Pendapatan Trainer (terpisah dari membership)
+        Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: AppColors.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Pendapatan Trainer (Booking Lunas)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        CurrencyFormatter.format(report.trainerRevenue),
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.accentWarm,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${report.trainerPaidCount} booking lunas (terpisah dari membership)',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.secondarySurface.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.fitness_center_rounded,
+                    color: AppColors.accentWarm,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 12),
 

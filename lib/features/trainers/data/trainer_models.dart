@@ -8,7 +8,7 @@ class TrainerModel {
     required this.id,
     required this.name,
     required this.whatsapp,
-    required this.specialization,
+    required this.sessionPrice,
     required this.isActive,
     required this.activeClientCount,
     this.description,
@@ -17,13 +17,13 @@ class TrainerModel {
   final String id;
   final String name;
   final String whatsapp;
-  final String specialization;
+  final int sessionPrice;
   final String? description;
   final bool isActive;
   final int activeClientCount;
 }
 
-/// Model jadwal booking trainer sesuai tabel `trainer_bookings`.
+/// Model jadwal booking trainer beserta multi-tanggal dan status pembayaran tunai.
 class TrainerBookingModel {
   const TrainerBookingModel({
     required this.id,
@@ -33,10 +33,14 @@ class TrainerBookingModel {
     required this.memberWhatsapp,
     required this.trainerId,
     required this.trainerName,
-    required this.bookingDate,
+    required this.dates,
     required this.startTime,
     required this.endTime,
     required this.status,
+    required this.paymentStatus,
+    this.sessionPrice,
+    this.totalAmount,
+    this.paidAt,
     this.notes,
   });
 
@@ -47,11 +51,33 @@ class TrainerBookingModel {
   final String memberWhatsapp;
   final String trainerId;
   final String trainerName;
-  final DateTime bookingDate;
+  final List<DateTime> dates;
   final String startTime;
   final String endTime;
+  final int? sessionPrice;
+  final int? totalAmount;
+  final String paymentStatus;
+  final DateTime? paidAt;
   final String? notes;
   final String status;
+
+  bool get isPaid => paymentStatus == 'paid';
+
+  bool get hasRecordedPrice => totalAmount != null && totalAmount! > 0;
+
+  bool get canMarkPaid =>
+      !isPaid &&
+      hasRecordedPrice &&
+      status != 'cancelled' &&
+      status != 'rejected';
+
+  /// Booking yang sudah Lunas tidak boleh dibatalkan atau ditolak.
+  bool get canCancelOrReject => !isPaid;
+
+  String get paymentStatusLabel => isPaid ? 'Lunas' : 'Belum Dibayar';
+
+  Color get paymentStatusColor =>
+      isPaid ? AppColors.success : AppColors.accentWarm;
 
   String get timeRange {
     final start = startTime.length >= 5 ? startTime.substring(0, 5) : startTime;

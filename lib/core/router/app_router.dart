@@ -16,6 +16,7 @@ import '../../features/members/pages/members_page.dart';
 import '../../features/payments/pages/transaction_detail_page.dart';
 import '../../features/payments/pages/transactions_shell_page.dart';
 import '../../features/reports/pages/reports_page.dart';
+import '../../features/trainers/pages/booking_detail_page.dart';
 import '../../shared/providers/supabase_provider.dart';
 import '../../shared/widgets/main_shell_page.dart';
 import '../config/env_config.dart';
@@ -86,6 +87,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => TransactionDetailPage(
           paymentId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/booking/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => BookingDetailPage(
+          bookingId: state.pathParameters['id'] ?? '',
         ),
       ),
       GoRoute(

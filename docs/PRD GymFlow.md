@@ -342,11 +342,11 @@ Data trainer:
 - ID.
 - Nama.
 - Nomor WhatsApp.
-- Spesialisasi.
+- Harga per sesi (Rp, wajib > 0).
 - Deskripsi (opsional).
 - Status aktif/nonaktif.
 
-Admin dapat mengelola data trainer dan mencatat booking. Data booking meliputi member, trainer, tanggal, waktu, catatan, dan status.
+Admin dapat mengelola data trainer dan mencatat booking multi-tanggal. Dalam satu booking, admin dapat memilih beberapa tanggal (tidak harus berurutan, tidak boleh tanggal lampau) dengan jam mulai dan jam selesai yang sama. Harga per sesi trainer disalin ke booking dan total biaya (`jumlah hari × harga per sesi`) dihitung ulang di database melalui RPC.
 
 Status booking:
 - `pending`
@@ -355,9 +355,15 @@ Status booking:
 - `completed`
 - `cancelled`
 
-Trainer tidak login ke aplikasi. Admin mengelola seluruh booking.
+Status pembayaran booking (tunai saja):
+- `unpaid` (`Belum Dibayar`)
+- `paid` (`Lunas`, ditandai admin lewat tombol **Tandai Lunas** via RPC)
 
-Booking memiliki jam mulai dan jam selesai. Booking yang waktunya bertumpang tindih dengan booking `pending` atau `approved` milik trainer yang sama ditolak sistem.
+Aturan booking:
+- Trainer tidak login ke aplikasi. Admin mengelola seluruh booking.
+- Bentrok jadwal dicek per tanggal terhadap booking `pending` atau `approved` milik trainer yang sama. Jika ada satu tanggal bentrok, seluruh booking gagal dan menyebutkan tanggalnya.
+- Booking berstatus `cancelled` atau `rejected` tidak boleh ditandai Lunas.
+- Booking yang sudah `Lunas` tidak boleh dibatalkan atau ditolak (belum ada fitur refund).
 
 ### 5.11 WhatsApp Click-to-Chat
 
@@ -378,7 +384,7 @@ Pengiriman pesan tidak otomatis pada versi awal. WhatsApp Click-to-Chat memerluk
 ### 5.12 Laporan
 
 Laporan menampilkan:
-- Pendapatan harian/bulanan/periode tertentu.
+- Pendapatan membership (transaksi `paid`) dan pendapatan trainer (booking `paid`) secara terpisah per periode (WIB).
 - Jumlah transaksi berdasarkan status.
 - Jumlah member baru.
 - Jumlah member aktif dan kedaluwarsa.
@@ -402,8 +408,9 @@ Database menggunakan PostgreSQL pada Supabase.
 | 5 | `payments` | Catatan pembayaran dan verifikasi. |
 | 6 | `trainers` | Data trainer. |
 | 7 | `check_ins` | Riwayat check-in. |
-| 8 | `trainer_bookings` | Jadwal booking trainer. |
-| 9 | `notifications` | Catatan pengingat/pesan yang disiapkan untuk member. |
+| 8 | `trainer_bookings` | Jadwal booking trainer, harga salinan, total, dan status bayar. |
+| 9 | `trainer_booking_dates` | Daftar tanggal sesi untuk setiap booking trainer. |
+| 10 | `notifications` | Catatan pengingat/pesan yang disiapkan untuk member. |
 
 ### 6.1 Relasi
 
@@ -435,9 +442,10 @@ Semua tabel memiliki `id uuid` (primary key) dan `created_at timestamptz`.
 | `membership_plans` | `name text`, `duration_days int`, `price int`, `description text`, `is_active boolean` |
 | `memberships` | `member_id uuid`, `plan_id uuid`, `start_date date` dan `end_date date` (kosong sampai lunas), `status text` |
 | `payments` | `membership_id uuid`, `amount int`, `method text`, `status text`, `reference text`, `order_id text` unik, `payment_url text`, `midtrans_transaction_id text`, `payment_type text`, `reject_reason text`, `verified_at timestamptz`, `verified_by uuid` |
-| `trainers` | `name text`, `whatsapp text`, `specialization text`, `description text`, `is_active boolean` |
+| `trainers` | `name text`, `whatsapp text`, `session_price int`, `description text`, `is_active boolean` |
 | `check_ins` | `member_id uuid` (kosong jika QR tidak dikenal), `checked_in_at timestamptz`, `method text` (`qr` / `manual`), `result text`, `reason text`, `admin_id uuid` |
-| `trainer_bookings` | `member_id uuid`, `trainer_id uuid`, `booking_date date`, `start_time time`, `end_time time`, `notes text`, `status text` |
+| `trainer_bookings` | `member_id uuid`, `trainer_id uuid`, `booking_date date` (tanggal pertama), `start_time time`, `end_time time`, `session_price int`, `total_amount int`, `payment_status text` (`unpaid`/`paid`), `paid_at timestamptz`, `paid_by uuid`, `notes text`, `status text` |
+| `trainer_booking_dates` | `booking_id uuid`, `trainer_id uuid`, `booking_date date`, `start_time time`, `end_time time` |
 | `notifications` | `member_id uuid`, `type text`, `message text` |
 
 ---
@@ -554,7 +562,7 @@ Semua tabel memiliki `id uuid` (primary key) dan `created_at timestamptz`.
 | 12 | Mengintegrasikan WhatsApp Click-to-Chat. |
 | 13 | Membuat laporan dan grafik. |
 | 14 | Melakukan pengujian, perbaikan, dan dokumentasi. |
-| 15 | (Opsional) Ekspor laporan PDF sesuai periode yang dipilih. |
+| 15 | (Opsional) Ekspor laporan PDF dan Excel (.xlsx) sesuai periode yang dipilih. |
 
 ---
 

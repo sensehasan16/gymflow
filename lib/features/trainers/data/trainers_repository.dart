@@ -3,16 +3,24 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/whatsapp_helper.dart';
 import 'trainer_models.dart';
 
-/// Repository CRUD data trainer dan booking trainer di Supabase.
+/// Repository CRUD data trainer dan booking trainer multi-tanggal di Supabase.
 class TrainersRepository {
   TrainersRepository(this._client);
 
   final SupabaseClient _client;
 
+  static const _bookingSelect =
+      'id, member_id, trainer_id, booking_date, start_time, end_time, notes, status, '
+      'session_price, total_amount, payment_status, paid_at, '
+      'members(name, code, whatsapp), trainers(name), '
+      'trainer_booking_dates(booking_date)';
+
   Future<List<TrainerModel>> fetchTrainers() async {
     final trainerRows = await _client
         .from('trainers')
-        .select('id, name, whatsapp, specialization, description, is_active')
+        .select(
+          'id, name, whatsapp, session_price, description, is_active',
+        )
         .order('name', ascending: true);
 
     final bookingRows = await _client
@@ -33,7 +41,7 @@ class TrainersRepository {
         id: id,
         name: row['name'] as String,
         whatsapp: row['whatsapp'] as String,
-        specialization: row['specialization'] as String,
+        sessionPrice: (row['session_price'] as num?)?.toInt() ?? 0,
         description: row['description'] as String?,
         isActive: (row['is_active'] as bool?) ?? true,
         activeClientCount: clientsByTrainer[id]?.length ?? 0,
@@ -44,17 +52,21 @@ class TrainersRepository {
   Future<void> createTrainer({
     required String name,
     required String whatsapp,
-    required String specialization,
+    required int sessionPrice,
     String? description,
   }) async {
     final normalizedPhone = WhatsAppHelper.normalizePhone(whatsapp);
     if (normalizedPhone == null) {
       throw const FormatException('Nomor WhatsApp trainer tidak valid.');
     }
+    if (sessionPrice <= 0) {
+      throw const FormatException('Harga per sesi harus lebih dari 0.');
+    }
     await _client.from('trainers').insert({
       'name': name.trim(),
       'whatsapp': normalizedPhone,
-      'specialization': specialization.trim(),
+      'specialization': '',
+      'session_price': sessionPrice,
       'description': (description ?? '').trim().isEmpty
           ? null
           : description!.trim(),
@@ -65,19 +77,22 @@ class TrainersRepository {
     required String id,
     required String name,
     required String whatsapp,
-    required String specialization,
+    required int sessionPrice,
     String? description,
   }) async {
     final normalizedPhone = WhatsAppHelper.normalizePhone(whatsapp);
     if (normalizedPhone == null) {
       throw const FormatException('Nomor WhatsApp trainer tidak valid.');
     }
+    if (sessionPrice <= 0) {
+      throw const FormatException('Harga per sesi harus lebih dari 0.');
+    }
     await _client
         .from('trainers')
         .update({
           'name': name.trim(),
           'whatsapp': normalizedPhone,
-          'specialization': specialization.trim(),
+          'session_price': sessionPrice,
           'description': (description ?? '').trim().isEmpty
               ? null
               : description!.trim(),
@@ -95,55 +110,63 @@ class TrainersRepository {
   Future<List<TrainerBookingModel>> fetchBookings() async {
     final rows = await _client
         .from('trainer_bookings')
-        .select(
-          'id, member_id, trainer_id, booking_date, start_time, end_time, notes, status, '
-          'members(name, code, whatsapp), trainers(name)',
-        )
-        .order('booking_date', ascending: true)
-        .order('start_time', ascending: true);
+        .select(_bookingSelect)
+        .order('created_at', ascending: false);
 
-    return List<Map<String, dynamic>>.from(rows as List).map((row) {
-      final member = row['members'] as Map<String, dynamic>?;
-      final trainer = row['trainers'] as Map<String, dynamic>?;
-      return TrainerBookingModel(
-        id: row['id'] as String,
-        memberId: row['member_id'] as String,
-        memberName: (member?['name'] as String?) ?? 'Member',
-        memberCode: (member?['code'] as String?) ?? '-',
-        memberWhatsapp: (member?['whatsapp'] as String?) ?? '',
-        trainerId: row['trainer_id'] as String,
-        trainerName: (trainer?['name'] as String?) ?? 'Trainer',
-        bookingDate: DateTime.parse(row['booking_date'] as String),
-        startTime: row['start_time'] as String,
-        endTime: row['end_time'] as String,
-        notes: row['notes'] as String?,
-        status: (row['status'] as String?) ?? 'pending',
-      );
-    }).toList();
+    return List<Map<String, dynamic>>.from(rows as List)
+        .map(_mapBooking)
+        .toList();
   }
 
-  Future<void> createBooking({
+  Future<TrainerBookingModel> fetchBookingDetail(String bookingId) async {
+    final row = await _client
+        .from('trainer_bookings')
+        .select(_bookingSelect)
+        .eq('id', bookingId)
+        .single();
+
+    return _mapBooking(row);
+  }
+
+  /// Membuat booking multi-tanggal dalam satu transaksi lewat RPC `create_trainer_booking`.
+  Future<void> createBookingMultiDate({
     required String memberId,
     required String trainerId,
-    required DateTime bookingDate,
+    required List<DateTime> dates,
     required String startTime,
     required String endTime,
     String? notes,
   }) async {
-    final dateStr =
-        '${bookingDate.year.toString().padLeft(4, '0')}-'
-        '${bookingDate.month.toString().padLeft(2, '0')}-'
-        '${bookingDate.day.toString().padLeft(2, '0')}';
+    final formattedDates = dates
+        .map(
+          (d) =>
+              '${d.year.toString().padLeft(4, '0')}-'
+              '${d.month.toString().padLeft(2, '0')}-'
+              '${d.day.toString().padLeft(2, '0')}',
+        )
+        .toSet()
+        .toList()
+      ..sort();
 
-    await _client.from('trainer_bookings').insert({
-      'member_id': memberId,
-      'trainer_id': trainerId,
-      'booking_date': dateStr,
-      'start_time': startTime,
-      'end_time': endTime,
-      'notes': (notes ?? '').trim().isEmpty ? null : notes!.trim(),
-      'status': 'pending',
-    });
+    await _client.rpc(
+      'create_trainer_booking',
+      params: {
+        'p_member_id': memberId,
+        'p_trainer_id': trainerId,
+        'p_dates': formattedDates,
+        'p_start_time': startTime,
+        'p_end_time': endTime,
+        'p_notes': (notes ?? '').trim().isEmpty ? null : notes!.trim(),
+      },
+    );
+  }
+
+  /// Menandai booking tunai sebagai Lunas melalui RPC `mark_trainer_booking_paid`.
+  Future<void> markBookingPaid(String bookingId) async {
+    await _client.rpc(
+      'mark_trainer_booking_paid',
+      params: {'p_booking_id': bookingId},
+    );
   }
 
   Future<void> updateBookingStatus(String bookingId, String status) async {
@@ -151,5 +174,49 @@ class TrainersRepository {
         .from('trainer_bookings')
         .update({'status': status})
         .eq('id', bookingId);
+  }
+
+  TrainerBookingModel _mapBooking(Map<String, dynamic> row) {
+    final member = row['members'] as Map<String, dynamic>?;
+    final trainer = row['trainers'] as Map<String, dynamic>?;
+    final rawDates = List<Map<String, dynamic>>.from(
+      (row['trainer_booking_dates'] as List?) ?? const [],
+    );
+
+    final dates = <DateTime>[];
+    for (final d in rawDates) {
+      final parsed = DateTime.tryParse(d['booking_date'] as String);
+      if (parsed != null) {
+        dates.add(DateTime(parsed.year, parsed.month, parsed.day));
+      }
+    }
+    if (dates.isEmpty && row['booking_date'] != null) {
+      final fallback = DateTime.tryParse(row['booking_date'] as String);
+      if (fallback != null) {
+        dates.add(DateTime(fallback.year, fallback.month, fallback.day));
+      }
+    }
+    dates.sort();
+
+    return TrainerBookingModel(
+      id: row['id'] as String,
+      memberId: row['member_id'] as String,
+      memberName: (member?['name'] as String?) ?? 'Member',
+      memberCode: (member?['code'] as String?) ?? '-',
+      memberWhatsapp: (member?['whatsapp'] as String?) ?? '',
+      trainerId: row['trainer_id'] as String,
+      trainerName: (trainer?['name'] as String?) ?? 'Trainer',
+      dates: dates,
+      startTime: row['start_time'] as String,
+      endTime: row['end_time'] as String,
+      sessionPrice: (row['session_price'] as num?)?.toInt(),
+      totalAmount: (row['total_amount'] as num?)?.toInt(),
+      paymentStatus: (row['payment_status'] as String?) ?? 'unpaid',
+      paidAt: row['paid_at'] != null
+          ? DateTime.tryParse(row['paid_at'] as String)
+          : null,
+      notes: row['notes'] as String?,
+      status: (row['status'] as String?) ?? 'pending',
+    );
   }
 }
