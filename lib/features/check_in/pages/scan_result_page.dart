@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -22,9 +23,24 @@ class ScanResultPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ok = result?.success ?? isSuccess;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final checkedTime = result?.checkedInAt ?? DateTime.now();
     final methodLabel =
         (result?.method == 'manual') ? 'Input Manual' : 'QR Scan';
+
+    final statusIconBadge = Container(
+      width: 68,
+      height: 68,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: ok ? AppColors.success : AppColors.danger,
+      ),
+      child: Icon(
+        ok ? Icons.check_circle_outline_rounded : Icons.cancel_outlined,
+        color: ok ? AppColors.textOnPrimary : AppColors.textPrimary,
+        size: 38,
+      ),
+    );
 
     return Scaffold(
       body: SafeArea(
@@ -64,23 +80,29 @@ class ScanResultPage extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      Container(
-                        width: 68,
-                        height: 68,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: ok ? AppColors.success : AppColors.danger,
-                        ),
-                        child: Icon(
-                          ok
-                              ? Icons.check_circle_outline_rounded
-                              : Icons.cancel_outlined,
-                          color: ok
-                              ? AppColors.textOnPrimary
-                              : AppColors.textPrimary,
-                          size: 38,
-                        ),
-                      ),
+                      if (reduceMotion)
+                        statusIconBadge
+                      else if (ok)
+                        statusIconBadge
+                            .animate()
+                            .fadeIn(duration: 250.ms)
+                            .scale(
+                              begin: const Offset(0.5, 0.5),
+                              end: const Offset(1, 1),
+                              duration: 350.ms,
+                              curve: Curves.easeOutBack,
+                            )
+                      else
+                        statusIconBadge
+                            .animate()
+                            .fadeIn(duration: 250.ms)
+                            .scale(
+                              begin: const Offset(0.6, 0.6),
+                              end: const Offset(1, 1),
+                              duration: 250.ms,
+                              curve: Curves.easeOut,
+                            )
+                            .shakeX(hz: 3, amount: 6, duration: 350.ms),
                       const SizedBox(height: 14),
                       Text(
                         ok ? 'Check-in Berhasil!' : 'Check-in Ditolak',

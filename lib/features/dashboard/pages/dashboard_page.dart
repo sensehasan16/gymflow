@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -321,13 +322,45 @@ class _BellActionButton extends StatelessWidget {
   }
 }
 
-class _DashboardBody extends ConsumerWidget {
+class _DashboardBody extends ConsumerStatefulWidget {
   const _DashboardBody({required this.summary});
 
   final DashboardSummary summary;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_DashboardBody> createState() => _DashboardBodyState();
+}
+
+class _DashboardBodyState extends ConsumerState<_DashboardBody> {
+  static bool _hasAnimatedOnce = false;
+  late final bool _shouldPlayEntrance;
+
+  @override
+  void initState() {
+    super.initState();
+    _shouldPlayEntrance = !_hasAnimatedOnce;
+    _hasAnimatedOnce = true;
+  }
+
+  Widget _animateCard(Widget child, int index, bool play) {
+    if (!play) return child;
+    return child
+        .animate(delay: Duration(milliseconds: 80 * index))
+        .fadeIn(duration: 350.ms, curve: Curves.easeOut)
+        .slideY(
+          begin: 0.14,
+          end: 0,
+          duration: 350.ms,
+          curve: Curves.easeOutCubic,
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = widget.summary;
+    final play =
+        _shouldPlayEntrance && !MediaQuery.disableAnimationsOf(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -335,24 +368,32 @@ class _DashboardBody extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: _StatCard(
-                label: 'Total Member',
-                value: '${summary.totalMembers}',
-                subtitle: 'Terdaftar',
-                icon: Icons.badge_outlined,
-                iconColor: AppColors.accentCyan,
-                valueColor: AppColors.textPrimary,
+              child: _animateCard(
+                _StatCard(
+                  label: 'Total Member',
+                  value: '${summary.totalMembers}',
+                  subtitle: 'Terdaftar',
+                  icon: Icons.badge_outlined,
+                  iconColor: AppColors.accentCyan,
+                  valueColor: AppColors.textPrimary,
+                ),
+                0,
+                play,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _StatCard(
-                label: 'Member Aktif',
-                value: '${summary.activeMembers}',
-                subtitle: 'Membership aktif',
-                icon: Icons.groups_outlined,
-                iconColor: AppColors.success,
-                valueColor: AppColors.textPrimary,
+              child: _animateCard(
+                _StatCard(
+                  label: 'Member Aktif',
+                  value: '${summary.activeMembers}',
+                  subtitle: 'Membership aktif',
+                  icon: Icons.groups_outlined,
+                  iconColor: AppColors.success,
+                  valueColor: AppColors.textPrimary,
+                ),
+                1,
+                play,
               ),
             ),
           ],
@@ -361,24 +402,32 @@ class _DashboardBody extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: _StatCard(
-                label: 'Segera Habis',
-                value: '${summary.expiringSoonCount}',
-                subtitle: 'Dalam 7 hari',
-                icon: Icons.schedule_rounded,
-                iconColor: AppColors.warning,
-                valueColor: AppColors.accentWarm,
+              child: _animateCard(
+                _StatCard(
+                  label: 'Segera Habis',
+                  value: '${summary.expiringSoonCount}',
+                  subtitle: 'Dalam 7 hari',
+                  icon: Icons.schedule_rounded,
+                  iconColor: AppColors.warning,
+                  valueColor: AppColors.accentWarm,
+                ),
+                2,
+                play,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _StatCard(
-                label: 'Kedaluwarsa',
-                value: '${summary.expiredCount}',
-                subtitle: 'Perlu perpanjang',
-                icon: Icons.event_busy_outlined,
-                iconColor: AppColors.danger,
-                valueColor: AppColors.danger,
+              child: _animateCard(
+                _StatCard(
+                  label: 'Kedaluwarsa',
+                  value: '${summary.expiredCount}',
+                  subtitle: 'Perlu perpanjang',
+                  icon: Icons.event_busy_outlined,
+                  iconColor: AppColors.danger,
+                  valueColor: AppColors.danger,
+                ),
+                3,
+                play,
               ),
             ),
           ],
@@ -386,61 +435,80 @@ class _DashboardBody extends ConsumerWidget {
         const SizedBox(height: 12),
 
         // Kartu Pendapatan Bulan Ini (tanpa target bulanan)
-        Card(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: AppColors.border),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Pendapatan Bulan Ini',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
+        _animateCard(
+          Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: AppColors.border),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Pendapatan Bulan Ini',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        CurrencyFormatter.format(summary.monthlyRevenue),
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
+                        const SizedBox(height: 6),
+                        if (play)
+                          Animate().custom(
+                            duration: 600.ms,
+                            curve: Curves.easeOutCubic,
+                            builder: (context, value, _) => Text(
+                              CurrencyFormatter.format(
+                                (summary.monthlyRevenue * value).round(),
+                              ),
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          )
+                        else
+                          Text(
+                            CurrencyFormatter.format(summary.monthlyRevenue),
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Check-in hari ini: ${summary.todayCheckInsCount} kunjungan',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.accentCyan,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Check-in hari ini: ${summary.todayCheckInsCount} kunjungan',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.accentCyan,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.secondarySurface.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(14),
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.secondarySurface.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.account_balance_wallet_outlined,
+                      color: AppColors.accentCyan,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.account_balance_wallet_outlined,
-                    color: AppColors.accentCyan,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
+          4,
+          play,
         ),
         const SizedBox(height: 22),
 

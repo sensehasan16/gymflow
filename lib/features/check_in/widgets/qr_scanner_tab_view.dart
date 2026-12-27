@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -18,17 +19,47 @@ class QrScannerTabView extends ConsumerStatefulWidget {
   ConsumerState<QrScannerTabView> createState() => _QrScannerTabViewState();
 }
 
-class _QrScannerTabViewState extends ConsumerState<QrScannerTabView> {
+class _QrScannerTabViewState extends ConsumerState<QrScannerTabView>
+    with SingleTickerProviderStateMixin {
   final MobileScannerController _scannerController = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   final TextEditingController _manualCodeController = TextEditingController();
+  late final AnimationController _scanLineController;
 
   bool _isProcessing = false;
   bool _torchOn = false;
 
   @override
+  void initState() {
+    super.initState();
+    _scanLineController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncScanLineAnimation();
+  }
+
+  void _syncScanLineAnimation() {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion || _isProcessing) {
+      if (_scanLineController.isAnimating) {
+        _scanLineController.stop();
+      }
+    } else if (!_scanLineController.isAnimating) {
+      _scanLineController.repeat(reverse: true);
+    }
+  }
+
+  @override
   void dispose() {
+    _scanLineController.stop();
+    _scanLineController.dispose();
     _scannerController.dispose();
     _manualCodeController.dispose();
     super.dispose();
@@ -92,6 +123,7 @@ class _QrScannerTabViewState extends ConsumerState<QrScannerTabView> {
     final repo = ref.read(checkInRepositoryProvider);
     if (repo == null) return;
 
+    _scanLineController.stop();
     setState(() => _isProcessing = true);
     try {
       final CheckInResult result = await repo.performCheckIn(
@@ -118,6 +150,7 @@ class _QrScannerTabViewState extends ConsumerState<QrScannerTabView> {
     } finally {
       if (mounted) {
         setState(() => _isProcessing = false);
+        _syncScanLineAnimation();
       }
     }
   }
@@ -206,14 +239,48 @@ class _QrScannerTabViewState extends ConsumerState<QrScannerTabView> {
                         ),
                         IgnorePointer(
                           child: Center(
-                            child: Container(
-                              width: 175,
-                              height: 175,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                  color: AppColors.accentCyan,
-                                  width: 2.5,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: Container(
+                                width: 175,
+                                height: 175,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: AppColors.accentCyan,
+                                    width: 2.5,
+                                  ),
+                                ),
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  child:
+                                      Container(
+                                            height: 2.5,
+                                            margin: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.accentCyan,
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: AppColors.accentCyan
+                                                      .withValues(alpha: 0.7),
+                                                  blurRadius: 8,
+                                                ),
+                                              ],
+                                            ),
+                                          )
+                                          .animate(
+                                            controller: _scanLineController,
+                                            autoPlay: false,
+                                          )
+                                          .moveY(
+                                            begin: 12,
+                                            end: 158,
+                                            curve: Curves.easeInOut,
+                                          ),
                                 ),
                               ),
                             ),
