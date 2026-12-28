@@ -196,26 +196,5 @@ https://PROJECT_REF.supabase.co/functions/v1/midtrans-webhook
 
 ---
 
-## Daftar Cek Pengujian
 
-Daftar di bawah ini memisahkan pengujian otomatis yang **sudah dijalankan dan lulus** melalui `flutter analyze` serta `flutter test` (`test/core_utils_test.dart`, `test/models_and_exporters_test.dart`, `test/widget_test.dart`) dari pengujian integrasi manual di perangkat fisik/layanan eksternal.
 
-### Teruji Otomatis (`flutter analyze` & `flutter test`)
-- [x] Analisis statis seluruh kode Dart (`flutter analyze` bersih tanpa error/warning).
-- [x] Transisi splash screen animasi ke navigasi utama 5 menu (*Home, Member, Scan, Transaksi, Laporan*).
-- [x] Validasi form Login Admin saat email dan kata sandi kosong dalam Bahasa Indonesia.
-- [x] Pemangkasan dan fallback nama profil admin (`AdminProfile`) serta konfigurasi nama/alamat gym (`GymConfig`).
-- [x] Normalisasi nomor WhatsApp lokal (`08xx`, `+62xx`, `8xx` → `628xx`), penolakan nomor tidak valid, dan pembentukan URL Click-to-Chat `wa.me`.
-- [x] Deteksi paket harian 1 hari (`isDailyPlanOnly`) agar tidak menampilkan kartu QR member.
-- [x] Pemetaan respons RPC `perform_check_in` (`CheckInResult`) dan tampilan layar hasil **Check-in Berhasil!** maupun **Check-in Ditolak**.
-- [x] Aturan ketat status pembayaran & pembatalan booking trainer (`canMarkPaid`, `canCancelOrReject`, serta keamanan data booking lama tanpa `total_amount`).
-- [x] Format mata uang Rupiah, format tanggal Indonesia & waktu WIB, ekspor dokumen laporan **PDF** valid (`%PDF-`), dan ekspor laporan **Excel (`.xlsx`)** rapi 3 sheet (*Ringkasan*, *Rincian Pendapatan*, *Distribusi Paket*).
-
-### Pengujian Integrasi & Perangkat Fisik (Verifikasi Manual dengan Supabase/Midtrans Aktif)
-- [ ] Login & logout akun admin langsung ke proyek Supabase aktif serta pemblokiran akun non-admin oleh RLS.
-- [ ] Operasi CRUD langsung ke database Supabase untuk Member, Paket Membership, Membership, dan Trainer.
-- [ ] Eksekusi RPC `verify_cash_payment` untuk pelunasan/penolakan pembayaran tunai di Supabase.
-- [ ] Pembayaran non-tunai end-to-end di Midtrans Sandbox (Snap `WebView`, notifikasi `midtrans-webhook`, dan tombol **Cek Status**).
-- [ ] Pemindaian QR langsung memakai kamera belakang perangkat Android dan validasi RPC `perform_check_in` terhadap data member live (aktif, kedaluwarsa, QR nonaktif, dan scan ke-2 di hari yang sama).
-- [ ] Penyimpanan multi-tanggal RPC `create_trainer_booking` (uji penolakan tanggal bentrok) dan pelunasan tunai `mark_trainer_booking_paid` di database live.
-- [ ] Pembukaan aplikasi WhatsApp eksternal dari perangkat Android melalui pratinjau Click-to-Chat dan penyimpanan log ke tabel `notifications`.
