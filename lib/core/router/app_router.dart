@@ -16,6 +16,7 @@ import '../../features/members/pages/members_page.dart';
 import '../../features/payments/pages/transaction_detail_page.dart';
 import '../../features/payments/pages/transactions_shell_page.dart';
 import '../../features/reports/pages/reports_page.dart';
+import '../../features/splash/pages/splash_page.dart';
 import '../../features/trainers/pages/booking_detail_page.dart';
 import '../../shared/providers/supabase_provider.dart';
 import '../../shared/widgets/main_shell_page.dart';
@@ -33,12 +34,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: '/',
+    initialLocation: '/splash',
     refreshListenable: refreshListenable,
     redirect: (context, state) {
+      final splashDone = ref.read(splashCompletedProvider);
+      final isSplash = state.matchedLocation == '/splash';
+
+      if (!splashDone) {
+        return isSplash ? null : '/splash';
+      }
+
+      if (isSplash) {
+        if (!EnvConfig.isConfigured || client == null) return '/';
+        return client.auth.currentSession != null ? '/' : '/login';
+      }
+
       if (!EnvConfig.isConfigured || client == null) {
-        // Izinkan navigasi antar-halaman tahap 1 saat env.json belum diisi,
-        // atau tampilkan /login jika secara eksplisit dibuka.
         return null;
       }
 
@@ -54,6 +65,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashPage(),
+      ),
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginPage(),

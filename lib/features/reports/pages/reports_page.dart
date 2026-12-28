@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../shared/widgets/shimmer_loading.dart';
 import '../data/report_models.dart';
 import '../providers/reports_provider.dart';
 import '../services/report_excel_exporter.dart';
@@ -223,13 +224,9 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               const SizedBox(height: 16),
 
               reportAsync.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.accentCyan,
-                    ),
-                  ),
+                loading: () => const ListCardShimmer(
+                  itemCount: 4,
+                  itemHeight: 112,
                 ),
                 error: (_, _) => Card(
                   child: Padding(

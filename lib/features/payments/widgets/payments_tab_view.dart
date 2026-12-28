@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../shared/widgets/scale_tap.dart';
+import '../../../shared/widgets/shimmer_loading.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../memberships/widgets/create_membership_sheet.dart';
 import '../data/payment_models.dart';
@@ -28,9 +30,7 @@ class PaymentsTabView extends ConsumerWidget {
     final selectedFilter = ref.watch(paymentStatusFilterProvider);
 
     return paymentsAsync.when(
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: AppColors.accentCyan),
-      ),
+      loading: () => const ListCardShimmer(itemCount: 4, itemHeight: 96),
       error: (_, _) => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -257,83 +257,86 @@ class _PaymentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: InkWell(
-        onTap: () => context.push('/transaksi/detail/${payment.id}'),
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            payment.memberName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
+    return ScaleTap(
+      onTap: () => context.push('/transaksi/detail/${payment.id}'),
+      child: Card(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        child: InkWell(
+          onTap: () => context.push('/transaksi/detail/${payment.id}'),
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              payment.memberName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        StatusBadge(
-                          label: payment.statusLabel,
-                          color: payment.statusColor,
-                          foregroundColor: payment.statusForegroundColor,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${payment.methodLabel} · ${DateFormatter.shortDate(payment.createdAt)}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
+                          const SizedBox(width: 8),
+                          StatusBadge(
+                            label: payment.statusLabel,
+                            color: payment.statusColor,
+                            foregroundColor: payment.statusForegroundColor,
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      CurrencyFormatter.format(payment.amount),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: payment.status == 'pending'
-                            ? AppColors.accentCyan
-                            : AppColors.textPrimary,
+                      const SizedBox(height: 4),
+                      Text(
+                        '${payment.methodLabel} · ${DateFormatter.shortDate(payment.createdAt)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (payment.status == 'pending' && payment.method == 'cash')
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    shape: const StadiumBorder(),
-                    minimumSize: const Size(0, 38),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                      const SizedBox(height: 6),
+                      Text(
+                        CurrencyFormatter.format(payment.amount),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: payment.status == 'pending'
+                              ? AppColors.accentCyan
+                              : AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
-                  onPressed: () =>
-                      context.push('/transaksi/detail/${payment.id}'),
-                  child: const Text('Verifikasi'),
-                )
-              else
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
                 ),
-            ],
+                const SizedBox(width: 8),
+                if (payment.status == 'pending' && payment.method == 'cash')
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      shape: const StadiumBorder(),
+                      minimumSize: const Size(0, 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    onPressed: () =>
+                        context.push('/transaksi/detail/${payment.id}'),
+                    child: const Text('Verifikasi'),
+                  )
+                else
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

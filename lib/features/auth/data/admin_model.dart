@@ -16,7 +16,7 @@ class AdminProfile {
     return AdminProfile(
       id: map['id'] as String,
       authUserId: map['auth_user_id'] as String,
-      name: map['name'] as String,
+      name: ((map['name'] as String?) ?? '').trim(),
       email: email,
     );
   }

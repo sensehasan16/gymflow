@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../shared/widgets/initial_avatar.dart';
+import '../../../shared/widgets/scale_tap.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../../notifications/widgets/whatsapp_preview_sheet.dart';
@@ -230,7 +231,9 @@ class _BookingCard extends ConsumerWidget {
               : '-')
         : '${booking.dates.length} hari (${DateFormatter.shortDate(booking.dates.first)}, ...)';
 
-    return Card(
+    return ScaleTap(
+      onTap: () => context.push('/booking/${booking.id}'),
+      child: Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: AppColors.border),
@@ -374,6 +377,7 @@ class _BookingCard extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 

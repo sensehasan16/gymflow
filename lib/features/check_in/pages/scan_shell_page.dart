@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/animated_indexed_stack.dart';
 import '../../../shared/widgets/top_segment_tabs.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../../trainers/widgets/bookings_tab_view.dart';
@@ -48,7 +49,7 @@ class ScanShellPage extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               Expanded(
-                child: IndexedStack(
+                child: AnimatedIndexedStack(
                   index: selectedTab,
                   children: const [
                     QrScannerTabView(),

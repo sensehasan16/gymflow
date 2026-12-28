@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/initial_avatar.dart';
+import '../../../shared/widgets/scale_tap.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../data/trainer_models.dart';
@@ -101,7 +102,9 @@ class _TrainerCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Card(
+    return ScaleTap(
+      onTap: () => showTrainerFormSheet(context, ref, trainer: trainer),
+      child: Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: const BorderSide(color: AppColors.border),
@@ -231,6 +234,7 @@ class _TrainerCard extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

@@ -10,10 +10,15 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/initial_avatar.dart';
+import '../../../shared/widgets/scale_tap.dart';
+import '../../../shared/widgets/shimmer_loading.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../splash/pages/splash_page.dart';
 import '../data/dashboard_models.dart';
 import '../providers/dashboard_provider.dart';
+import '../providers/gym_settings_provider.dart';
+import '../widgets/gym_settings_sheet.dart';
 
 /// Halaman Dashboard admin sesuai desain `dashboard/screen.png` dan PRD 5.2.
 class DashboardPage extends ConsumerWidget {
@@ -23,7 +28,13 @@ class DashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final adminAsync = ref.watch(currentAdminProvider);
     final summaryAsync = ref.watch(dashboardSummaryProvider);
-    final adminName = adminAsync.asData?.value?.name ?? 'Admin';
+    final gymSettingsAsync = ref.watch(gymSettingsProvider);
+    final gymSettings = gymSettingsAsync.asData?.value;
+    final displayGymName = gymSettings?.gymName ?? GymConfig.gymName;
+    final displayGymAddress = gymSettings?.gymAddress ?? GymConfig.gymAddress;
+    final customBannerBytes = gymSettings?.bannerBytes;
+    final rawAdminName = adminAsync.asData?.value?.name.trim() ?? '';
+    final adminName = rawAdminName.isNotEmpty ? rawAdminName : 'Admin';
     final adminEmail = adminAsync.asData?.value?.email ?? '-';
     final todayLabel = DateFormat('EEEE, d MMM yyyy', 'id_ID')
         .format(DateTime.now());
@@ -97,20 +108,25 @@ class DashboardPage extends ConsumerWidget {
                     SizedBox(
                       height: 145,
                       width: double.infinity,
-                      child: Image.asset(
-                        'assets/images/gym_banner_dashboard.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          color: AppColors.secondarySurface,
-                          child: const Center(
-                            child: Icon(
-                              Icons.fitness_center_rounded,
-                              size: 40,
-                              color: AppColors.accentWarm,
+                      child: customBannerBytes != null
+                          ? Image.memory(
+                              customBannerBytes,
+                              fit: BoxFit.cover,
+                            )
+                          : Image.asset(
+                              'assets/images/gym_banner_dashboard.png',
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Container(
+                                color: AppColors.secondarySurface,
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.fitness_center_rounded,
+                                    size: 40,
+                                    color: AppColors.accentWarm,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.all(16),
@@ -118,7 +134,7 @@ class DashboardPage extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            GymConfig.gymName,
+                            displayGymName,
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
@@ -136,7 +152,7 @@ class DashboardPage extends ConsumerWidget {
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
-                                  GymConfig.gymAddress,
+                                  displayGymAddress,
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: AppColors.textSecondary,
@@ -154,14 +170,7 @@ class DashboardPage extends ConsumerWidget {
               const SizedBox(height: 14),
 
               summaryAsync.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.accentCyan,
-                    ),
-                  ),
-                ),
+                loading: () => const DashboardShimmer(),
                 error: (_, _) => Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -238,8 +247,27 @@ class DashboardPage extends ConsumerWidget {
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    showGymSettingsSheet(context, ref);
+                  },
+                  icon: const Icon(
+                    Icons.storefront_outlined,
+                    color: AppColors.accentCyan,
+                  ),
+                  label: const Text('Pengaturan Tempat Gym'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
+                    shape: const StadiumBorder(),
                     backgroundColor: AppColors.danger,
                     foregroundColor: AppColors.textPrimary,
                   ),
@@ -301,20 +329,43 @@ class _BellActionButton extends StatelessWidget {
           Positioned(
             right: -2,
             top: -2,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.primaryButton,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '$count',
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textOnPrimary,
-                ),
-              ),
+            child: Builder(
+              builder: (context) {
+                final badge = Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryButton,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textOnPrimary,
+                    ),
+                  ),
+                );
+                if (MediaQuery.disableAnimationsOf(context)) return badge;
+                return badge
+                    .animate(key: ValueKey('bell_badge_$count'))
+                    .scale(
+                      begin: const Offset(0.75, 0.75),
+                      end: const Offset(1.18, 1.18),
+                      duration: 240.ms,
+                      curve: Curves.easeOut,
+                    )
+                    .then()
+                    .scale(
+                      begin: const Offset(1.18, 1.18),
+                      end: const Offset(1.0, 1.0),
+                      duration: 220.ms,
+                      curve: Curves.easeInOut,
+                    );
+              },
             ),
           ),
       ],
@@ -333,11 +384,12 @@ class _DashboardBody extends ConsumerStatefulWidget {
 
 class _DashboardBodyState extends ConsumerState<_DashboardBody> {
   static bool _hasAnimatedOnce = false;
-  late final bool _shouldPlayEntrance;
+  bool _shouldPlayEntrance = false;
+  bool _entranceEvaluated = false;
 
-  @override
-  void initState() {
-    super.initState();
+  void _evaluateEntrance(bool splashCompleted) {
+    if (_entranceEvaluated || !splashCompleted) return;
+    _entranceEvaluated = true;
     _shouldPlayEntrance = !_hasAnimatedOnce;
     _hasAnimatedOnce = true;
   }
@@ -357,9 +409,18 @@ class _DashboardBodyState extends ConsumerState<_DashboardBody> {
 
   @override
   Widget build(BuildContext context) {
+    final splashCompleted = ref.watch(splashCompletedProvider);
+    _evaluateEntrance(splashCompleted);
+
     final summary = widget.summary;
-    final play =
-        _shouldPlayEntrance && !MediaQuery.disableAnimationsOf(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final play = splashCompleted && _shouldPlayEntrance && !reduceMotion;
+
+    // Saat splash masih menyusut ke banner, sembunyikan kartu bawah sementara
+    // agar kartu statistik & pendapatan muncul bergantian tepat setelah banner selesai.
+    if (!splashCompleted && !reduceMotion) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -816,39 +877,42 @@ class _QuickActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return ScaleTap(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: AppColors.secondarySurface.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.secondarySurface.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: AppColors.accentCyan, size: 20),
               ),
-              child: Icon(icon, color: AppColors.accentCyan, size: 20),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

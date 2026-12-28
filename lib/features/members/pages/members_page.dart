@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../shared/widgets/initial_avatar.dart';
+import '../../../shared/widgets/scale_tap.dart';
+import '../../../shared/widgets/shimmer_loading.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../data/member_models.dart';
 import '../providers/members_provider.dart';
@@ -166,11 +168,10 @@ class MembersPage extends ConsumerWidget {
                 ),
               ),
               filteredAsync.when(
-                loading: () => const SliverFillRemaining(
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.accentCyan,
-                    ),
+                loading: () => const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16, 4, 16, 118),
+                    child: ListCardShimmer(itemCount: 5, itemHeight: 88),
                   ),
                 ),
                 error: (_, _) => SliverFillRemaining(
@@ -231,58 +232,61 @@ class _MemberCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subtitle = _buildSubtitle();
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: InkWell(
-        onTap: () => context.push('/member/${member.id}'),
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              InitialAvatar(name: member.name, radius: 26),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      member.name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+    return ScaleTap(
+      onTap: () => context.push('/member/${member.id}'),
+      child: Card(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        child: InkWell(
+          onTap: () => context.push('/member/${member.id}'),
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                InitialAvatar(name: member.name, radius: 26),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        member.name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      member.code,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.accentCyan,
+                      const SizedBox(height: 2),
+                      Text(
+                        member.code,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.accentCyan,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              StatusBadge(
-                label: member.statusLabel,
-                color: member.statusColor,
-                foregroundColor: member.statusForegroundColor,
-              ),
-            ],
+                const SizedBox(width: 8),
+                StatusBadge(
+                  label: member.statusLabel,
+                  color: member.statusColor,
+                  foregroundColor: member.statusForegroundColor,
+                ),
+              ],
+            ),
           ),
         ),
       ),
