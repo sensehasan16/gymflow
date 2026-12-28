@@ -13,6 +13,15 @@ import '../data/report_models.dart';
 class ReportPdfExporter {
   ReportPdfExporter._();
 
+  /// Menormalisasi karakter tanda hubung/pemisah Unicode agar font PDF standar
+  /// (Helvetica) merender seluruh teks tanpa karakter kotak/hilang.
+  static String _pdfSafe(String text) {
+    return text
+        .replaceAll('\u2014', '-')
+        .replaceAll('\u2013', '-')
+        .replaceAll('\u00B7', '|');
+  }
+
   static Future<void> exportAndPrint({
     required ReportSummary report,
     required ReportPeriod period,
@@ -64,7 +73,7 @@ class ReportPdfExporter {
                 ),
                 pw.SizedBox(height: 4),
                 pw.Text(
-                  '${GymConfig.gymName} · ${GymConfig.gymAddress}',
+                  _pdfSafe('${GymConfig.gymName} | ${GymConfig.gymAddress}'),
                   style: const pw.TextStyle(
                     color: PdfColors.grey300,
                     fontSize: 10,
@@ -249,7 +258,7 @@ class ReportPdfExporter {
               data: report.planDistribution
                   .map(
                     (p) => [
-                      p.planName,
+                      _pdfSafe(p.planName),
                       '${p.count}',
                       '${p.percentage.toStringAsFixed(0)}%',
                     ],
