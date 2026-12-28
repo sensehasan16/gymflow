@@ -1,101 +1,221 @@
-# GymFlow — Aplikasi Manajemen Operasional Gym (Admin Mobile)
-
-Aplikasi Android berbasis **Flutter** dan **Supabase** untuk membantu admin/pengelola satu tempat gym menjalankan administrasi member, paket membership, pembayaran tunai & Midtrans Sandbox, kartu QR & check-in, pengelolaan trainer & booking multi-tanggal, komunikasi WhatsApp Click-to-Chat, serta laporan operasional dengan ekspor **PDF** dan **Excel (.xlsx)**.
-
-Dokumen spesifikasi lengkap tersedia di [`docs/PRD GymFlow.md`](docs/PRD%20GymFlow.md).
+<div align="center">
+  <img src="assets/images/logo_mark.png" alt="GymFlow Logo" width="120" />
+  <h1>GymFlow</h1>
+  <p>Aplikasi Android berbasis Flutter dan Supabase untuk membantu admin satu tempat gym mengelola member, paket membership, pembayaran tunai &amp; Midtrans Sandbox, kartu QR check-in, booking trainer, serta laporan operasional.</p>
+  <p>
+    <img src="https://img.shields.io/badge/Flutter-3.10%2B-02569B?logo=flutter&logoColor=white" alt="Flutter" />
+    <img src="https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20Edge%20Functions-3ECF8E?logo=supabase&logoColor=white" alt="Supabase" />
+    <img src="https://img.shields.io/badge/Midtrans-Snap%20Sandbox-002855" alt="Midtrans" />
+    <img src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white" alt="Android" />
+  </p>
+</div>
 
 ---
 
-## 1. Fitur Utama
+Dokumen spesifikasi produk lengkap tersedia di [`docs/PRD GymFlow.md`](docs/PRD%20GymFlow.md), dan panduan backend tersedia di [`supabase/README.md`](supabase/README.md).
 
-1. **Splash Animasi & Tema Gelap Solid (`#0B132B`):**
-   - Splash pembuka 2,6 detik menggunakan aset logo asli dengan transisi ke banner Dashboard atau tombol Login.
-   - Navigasi bawah 5 menu (*Home, Member, Scan, Transaksi, Laporan*) dengan efek *liquid glass* khusus pada bottom bar.
-2. **Autentikasi Admin & Profil Gym:**
-   - Login/logout Supabase Auth dengan verifikasi tabel `admins` + Row Level Security (RLS).
-   - Pengaturan profil tempat gym (ganti foto banner dengan panduan `1200 × 480 px`, nama gym, dan alamat gym).
-3. **Dashboard & Perlu Tindakan:**
-   - Ringkasan total member, aktif, segera habis (≤ 7 hari), kedaluwarsa, pendapatan bulan berjalan, pembayaran tertunda, dan check-in terbaru.
-   - Halaman **Perlu Tindakan** dari ikon lonceng dengan badge jumlah tindakan.
-4. **Manajemen Member & Kartu QR Digital:**
-   - CRUD member, kode otomatis (`GF-0001`), pencarian, dan filter status.
-   - Kartu Member Digital 3D (balik sumbu Y untuk QR besar), buat ulang/nonaktifkan QR via RPC, serta **Simpan / Bagikan Kartu PNG** ukuran potret HP dengan QR besar (otomatis dilewati untuk paket 1 hari).
+---
+
+## Alur Operasional Aplikasi
+
+```mermaid
+flowchart LR
+  A["1. Login Admin"] --> B["2. Tambah Member"]
+  B --> C["3. Pilih Paket"]
+  C --> D["4. Bayar (Tunai / Midtrans)"]
+  D --> E["5. Kartu QR Digital"]
+  E --> F["6. Scan / Check-in"]
+  F --> G["7. Laporan (PDF & Excel)"]
+
+  D -. "Verifikasi RPC / Webhook" .-> E
+  F -. "Validasi RPC perform_check_in" .-> G
+```
+
+1. **Login Admin:** Admin masuk menggunakan akun Supabase Auth yang terdaftar di tabel `public.admins` (dilindungi RLS).
+2. **Tambah Member:** Admin mencatat data member dan sistem otomatis membuat kode unik (`GF-0001`) serta token QR.
+3. **Pilih Paket:** Admin memilih paket aktif (1 member dibatasi maksimal 1 paket aktif/tertunda pada satu waktu).
+4. **Bayar:** Pembayaran **Tunai** diverifikasi lewat RPC `verify_cash_payment`, sedangkan **Non-tunai (Midtrans Sandbox)** diproses lewat in-app Snap `WebView` dan disinkronkan via webhook `midtrans-webhook` atau tombol **Cek Status**.
+5. **Kartu QR Digital:** Setelah membership aktif, kartu QR 3D siap disimpan/dibagikan dalam format PNG potret HD ke WhatsApp member (paket harian 1 hari otomatis tidak memakai kartu QR).
+6. **Check-in:** Kedatangan member dipindai lewat kamera QR atau input kode manual dengan konfirmasi nama, divalidasi penuh di database melalui RPC `perform_check_in` (maksimal 1 kali per hari WIB).
+7. **Laporan:** Seluruh transaksi membership, pembayaran booking trainer, dan kunjungan terangkum dalam grafik `fl_chart` serta dapat diekspor ke **PDF** dan **Excel (`.xlsx`)** sesuai periode.
+
+---
+
+## Fitur Utama
+
+1. **Splash Animasi & Navigasi Gelap Solid (`#0B132B`):**
+   - Splash pembuka 2,6 detik menggunakan aset asli (`logo_mark.png` & `logo_wordmark.png`) dengan transisi menyusut ke kartu banner Dashboard atau tombol Masuk (menghormati pengaturan kurangi animasi perangkat).
+   - Navigasi bawah 5 menu (*Home, Member, Scan, Transaksi, Laporan*) dengan efek *liquid glass* khusus pada bottom navigation bar.
+2. **Autentikasi Admin & Pengaturan Profil Gym:**
+   - Login/logout Supabase Auth dengan pemeriksaan tabel `admins` dan Row Level Security (RLS) penuh.
+   - Menu profil di Dashboard untuk mengganti nama gym, alamat gym, serta foto banner gym (dilengkapi panduan ukuran `1200 × 480 px` rasio `5:2`).
+3. **Dashboard & Halaman Perlu Tindakan:**
+   - Statistik total member, aktif, segera habis (≤ 7 hari), kedaluwarsa, pendapatan bulan berjalan, pembayaran tertunda, dan check-in terbaru.
+   - Ikon lonceng dengan badge jumlah tindakan membuka halaman **Perlu Tindakan** (pembayaran menunggu verifikasi & membership segera berakhir).
+4. **Manajemen Member & Kartu Member Digital 3D:**
+   - CRUD member, pencarian nama/kode/WhatsApp, filter status, dan normalisasi nomor WhatsApp otomatis (`628...`).
+   - Kartu member interaktif (ketuk untuk membalik 3D sumbu Y ke tampilan QR besar), regenerasi/nonaktifkan QR via RPC `regenerate_member_qr`, serta ekspor **Simpan / Bagikan Kartu PNG** potret HP dengan QR besar.
 5. **Paket, Membership, & Pembayaran (Tunai + Midtrans Sandbox):**
-   - CRUD paket membership (nonaktifkan paket tanpa merusak riwayat) & proteksi maksimal 1 paket aktif per member.
-   - **Tunai:** verifikasi lunas, tolak (wajib alasan), atau batalkan via RPC `verify_cash_payment` dalam satu transaksi database.
-   - **Midtrans Sandbox:** transaksi Snap dibuka langsung lewat in-app `WebView`, sinkronisasi otomatis via webhook `midtrans-webhook` (cek SHA-512 signature & idempoten) serta tombol **Cek Status**.
+   - Tab terpadu **Transaksi | Membership | Paket** dengan posisi tab tersimpan.
+   - **Tunai:** tombol **Verifikasi Lunas**, **Tolak** (wajib alasan pada `reject_reason`), dan **Batalkan** dalam satu transaksi RPC `verify_cash_payment`.
+   - **Midtrans Sandbox:** harga diambil langsung dari database oleh Edge Function `create-payment`, halaman pembayaran Snap tampil di dalam aplikasi (`WebView`), pembaruan status idempoten oleh `midtrans-webhook` (verifikasi SHA-512 `signature_key`, nominal, dan `order_id`), serta tombol **Cek Status** (`check-payment-status`).
 6. **Scan QR, Input ID Manual, & Riwayat Check-in:**
-   - Pemindai kamera `mobile_scanner` dan input ID manual (`GF-0001`) dengan konfirmasi nama member.
-   - Validasi penuh di database lewat RPC `perform_check_in` (maksimal 1 check-in berhasil per hari WIB).
+   - Pemindai kamera `mobile_scanner` dengan animasi garis pindai serta opsi **Input ID Manual** (`GF-0001`) dengan dialog konfirmasi nama member sebelum disimpan.
+   - Validasi masa aktif, status QR, dan batas 1 check-in per hari WIB di database melalui RPC `perform_check_in`, lengkap dengan tab riwayat kunjungan.
 7. **Data Trainer & Booking Multi-Tanggal:**
-   - CRUD trainer dengan harga per sesi (`> 0`).
-   - Booking multi-tanggal (anti-bentrok per tanggal, total dihitung ulang di database via RPC `create_trainer_booking`) dan pembayaran tunai booking (`mark_trainer_booking_paid`).
+   - CRUD trainer dengan harga per sesi wajib (`> 0`).
+   - Booking trainer multi-tanggal (tidak boleh tanggal lampau, tanggal ganda dibersihkan, cek bentrok jadwal per tanggal, dan total biaya dihitung ulang di database via RPC `create_trainer_booking`).
+   - Pembayaran booking tunai dengan tombol **Tandai Lunas** (`mark_trainer_booking_paid`), aturan anti-pembatalan setelah lunas, serta dukungan aman untuk data booking lama tanpa harga.
 8. **WhatsApp Click-to-Chat & Laporan (PDF + Excel):**
-   - Pratinjau template pesan WhatsApp yang tercatat ke tabel `notifications`.
-   - Grafik pendapatan `fl_chart`, pemisahan Pendapatan Membership & Pendapatan Trainer, distribusi paket aktif, serta ekspor **PDF** dan **Excel (.xlsx)** rapi 3 sheet sesuai periode.
+   - Pratinjau pesan WhatsApp sebelum membuka `wa.me` dan pencatatan riwayat pengiriman ke tabel `notifications`.
+   - Laporan periode (*Minggu Ini, Bulan Ini, 3 Bulan, Tahun Ini*) dengan grafik `fl_chart`, pemisahan **Pendapatan Membership** dan **Pendapatan Trainer**, distribusi paket aktif, serta ekspor **PDF** dan **Excel (`.xlsx` 3 sheet rapi)**.
 
 ---
 
-## 2. Struktur Folder
+## Struktur Folder
 
 ```text
 gymflow/
-├── assets/images/               # Logo asli, banner gym, dan ilustrasi paket
-├── docs/                        # PRD GymFlow v3.1 & referensi desain layar
-├── env.example.json             # Contoh file konfigurasi tanpa key rahasia
+├── assets/
+│   └── images/                          # Logo asli (logo_mark, logo_wordmark, app_icon), banner gym, & gambar paket
+├── docs/
+│   ├── design/                          # Referensi desain layar aplikasi
+│   └── PRD GymFlow.md                   # Dokumen kebutuhan produk (PRD v3.1 + revisi)
+├── env.example.json                     # Contoh konfigurasi klien Flutter tanpa key asli
 ├── supabase/
-│   ├── 01_schema.sql            # Skema tabel & trigger dasar
-│   ├── 02_rls.sql               # GRANT & kebijakan RLS khusus admin
-│   ├── 03_functions_rpc.sql     # RPC check-in, verifikasi tunai, & regenerasi QR
-│   ├── 04_seed.sql              # Seed 5 paket membership awal
-│   ├── 05_trainer_booking_upgrade.sql # Harga trainer & RPC booking multi-tanggal
-│   └── functions/               # Edge Functions Midtrans (create-payment, check-payment-status, midtrans-webhook)
+│   ├── 01_schema.sql                    # Skema tabel inti, constraint, index, & trigger kode/QR
+│   ├── 02_rls.sql                       # GRANT & kebijakan RLS khusus admin terdaftar
+│   ├── 03_functions_rpc.sql             # RPC verify_cash_payment, perform_check_in, regenerate_member_qr
+│   ├── 04_seed.sql                      # Seed 5 paket membership awal
+│   ├── 05_trainer_booking_upgrade.sql   # Harga sesi trainer, tabel multi-tanggal, & RPC booking trainer
+│   ├── README.md                        # Panduan setup SQL, akun admin, & Edge Functions
+│   └── functions/
+│       ├── _shared/midtrans_helper.ts   # Verifikasi admin, SHA-512 signature, & update pembayaran idempoten
+│       ├── create-payment/index.ts      # Edge Function pembuat transaksi Midtrans Snap (wajib JWT admin)
+│       ├── check-payment-status/index.ts# Edge Function sinkronisasi status order Midtrans (wajib JWT admin)
+│       └── midtrans-webhook/index.ts    # Edge Function penerima notifikasi webhook Midtrans (--no-verify-jwt)
 ├── lib/
-│   ├── core/                    # Konfigurasi env & gym, palet warna, tema, GoRouter, utilitas
-│   ├── shared/                  # Provider Supabase & widget bersama (nav bar liquid glass, shimmer, badge, dll.)
-│   └── features/                # Modul fitur (splash, auth, dashboard, members, membership_plans, memberships, payments, check_in, trainers, notifications, reports)
-└── test/                        # Unit test & widget test otomatis
+│   ├── main.dart                        # Inisialisasi Supabase, format lokal Indonesia, & kunci orientasi potret
+│   ├── app.dart                         # MaterialApp.router dengan tema gelap GymFlow
+│   ├── core/                            # Konfigurasi env & gym, tema warna, GoRouter, & utilitas format/WA
+│   ├── shared/                          # Provider Supabase & komponen UI bersama (liquid glass nav, shimmer, badge)
+│   └── features/
+│       ├── splash/                      # Splash screen animasi logo asli
+│       ├── auth/                        # Login admin & model profil admin
+│       ├── dashboard/                   # Dashboard, Perlu Tindakan, & pengaturan profil/banner gym
+│       ├── members/                     # CRUD member, Kartu Member Digital 3D, & ekspor kartu PNG
+│       ├── membership_plans/            # CRUD paket membership
+│       ├── memberships/                 # Pembuatan & daftar masa aktif membership
+│       ├── payments/                    # Transaksi tunai, Midtrans Snap WebView, & detail pembayaran
+│       ├── check_in/                    # Scanner kamera QR, input ID manual, layar hasil, & riwayat kunjungan
+│       ├── trainers/                    # CRUD trainer & booking multi-tanggal
+│       ├── notifications/               # Pratinjau WhatsApp Click-to-Chat & pencatatan log notifikasi
+│       └── reports/                     # Statistik laporan, grafik fl_chart, ekspor PDF & Excel (.xlsx)
+└── test/                                # Pengujian unit & widget otomatis
 ```
 
 ---
 
-## 3. Cara Menyiapkan & Menjalankan
+## Cara Menyiapkan & Menjalankan
 
-### A. Backend Supabase
-Ikuti panduan langkah demi langkah di [`supabase/README.md`](supabase/README.md) untuk:
-1. Menjalankan `01_schema.sql` sampai `05_trainer_booking_upgrade.sql` di Supabase SQL Editor.
-2. Membuat akun admin pertama di Supabase Auth & mendaftarkan UID-nya ke tabel `public.admins`.
-3. Men-deploy Edge Functions Midtrans Sandbox dan mengatur `MIDTRANS_SERVER_KEY` di Supabase Secrets.
+### 1. Prasyarat
+- Flutter SDK `^3.10.7` dan Android SDK (untuk build/run Android).
+- Proyek **Supabase** aktif dan **Supabase CLI** (untuk deploy Edge Functions Midtrans).
+- Akun **Midtrans Sandbox** (untuk mendapatkan Server Key Sandbox).
 
-### B. Konfigurasi Key Klien
-1. Salin `env.example.json` menjadi `env.json` (`env.json` sudah masuk `.gitignore`).
-2. Isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY` (atau Publishable Key). **Jangan pernah** memasukkan `service_role` key atau Midtrans Server Key ke aplikasi Flutter.
+### 2. Setup Database Supabase & Akun Admin
+1. Buka **Supabase Dashboard → SQL Editor**, lalu jalankan file di folder `supabase/` secara berurutan:
+   1. `supabase/01_schema.sql`
+   2. `supabase/02_rls.sql`
+   3. `supabase/03_functions_rpc.sql`
+   4. `supabase/04_seed.sql`
+   5. `supabase/05_trainer_booking_upgrade.sql`
+2. Buat user admin di **Authentication → Users → Add user → Create new user** (aktifkan *Auto Confirm User*), salin **User UID**, lalu daftarkan ke tabel `public.admins` lewat SQL Editor:
+   ```sql
+   insert into public.admins (auth_user_id, name)
+   values ('00000000-0000-0000-0000-000000000000', 'Admin Contoh');
+   ```
 
-### C. Menjalankan & Membangun APK Android
+### 3. Variabel Environment & Secrets (Aplikasi + Edge Functions)
+
+Seluruh nama variabel berikut sesuai dengan yang dibaca langsung di kode (`lib/core/config/env_config.dart` dan `supabase/functions/`):
+
+| Lokasi | Nama Variabel / Secret | Keterangan |
+| :--- | :--- | :--- |
+| `env.json` (Flutter) | `SUPABASE_URL` | URL proyek Supabase (`https://PROJECT_REF.supabase.co`). |
+| `env.json` (Flutter) | `SUPABASE_ANON_KEY` | Anon / Publishable Key Supabase untuk klien Flutter. |
+| Supabase Secrets | `MIDTRANS_SERVER_KEY` | **Wajib disetel manual.** Server Key Midtrans Sandbox (`SB-Mid-server-CONTOH_KEY`). |
+| Supabase Edge Runtime | `SUPABASE_URL` | Otomatis disediakan Supabase pada runtime Edge Functions. |
+| Supabase Edge Runtime | `SUPABASE_ANON_KEY` | Otomatis disediakan Supabase untuk memverifikasi sesi JWT admin di `requireAdmin`. |
+| Supabase Edge Runtime | `SUPABASE_SERVICE_ROLE_KEY` | Otomatis disediakan Supabase di sisi server Edge Functions (jangan pernah ditaruh di Flutter). |
+
+Deploy ketiga Edge Function Midtrans Sandbox:
+
 ```powershell
-# Instal dependensi
-flutter pub get
+# Hubungkan CLI ke proyek Supabase Anda
+supabase link --project-ref PROJECT_REF
 
-# Jalankan aplikasi
-flutter run --dart-define-from-file=env.json
+# Simpan Server Key Midtrans Sandbox di Supabase Secrets (hanya di server, tidak di Git/Flutter)
+supabase secrets set MIDTRANS_SERVER_KEY=SB-Mid-server-CONTOH_KEY
 
-# Analisis statis & jalankan seluruh pengujian otomatis
-flutter analyze
-flutter test
-
-# Build APK Release Android
-flutter build apk --release --dart-define-from-file=env.json
+# Deploy ketiga Edge Function
+supabase functions deploy create-payment
+supabase functions deploy check-payment-status
+supabase functions deploy midtrans-webhook --no-verify-jwt
 ```
+
+Atur **Payment Notification URL** di **Midtrans Sandbox Dashboard → Settings → Configuration** ke:
+
+```text
+https://PROJECT_REF.supabase.co/functions/v1/midtrans-webhook
+```
+
+### 4. Konfigurasi & Menjalankan Aplikasi Flutter
+1. Salin `env.example.json` menjadi `env.json` (`env.json` sudah masuk `.gitignore`):
+   ```json
+   {
+     "SUPABASE_URL": "https://PROJECT_REF.supabase.co",
+     "SUPABASE_ANON_KEY": "YOUR_SUPABASE_ANON_KEY"
+   }
+   ```
+2. Jalankan perintah berikut di terminal:
+   ```powershell
+   # Unduh paket dependensi
+   flutter pub get
+
+   # Jalankan aplikasi di perangkat/emulator Android
+   flutter run --dart-define-from-file=env.json
+
+   # Jalankan analisis statis & pengujian otomatis
+   flutter analyze
+   flutter test
+
+   # Bangun APK Release Android
+   flutter build apk --release --dart-define-from-file=env.json
+   ```
 
 ---
 
-## 4. Daftar Cek Pengujian (PRD Bab 10)
+## Daftar Cek Pengujian
 
-- [x] **1–2. Login & Logout Admin:** hanya akun terdaftar di `admins` yang dapat masuk; logout menghapus sesi dan memblokir halaman internal.
-- [x] **3–5. CRUD & Validasi Member:** tambah/edit/nonaktifkan member, format nomor WhatsApp ternormalisasi ke `62...`, kode `GF-xxxx` otomatis.
-- [x] **6–7. Paket & Membership:** tambah/edit/nonaktifkan paket, pembuatan membership 1 paket aktif per member dengan perhitungan masa berlaku WIB.
-- [x] **8. Pembayaran Tunai & Midtrans Sandbox:** verifikasi tunai/tolak dengan alasan via RPC; pembayaran Midtrans Snap in-app + webhook/cek status idempoten.
-- [x] **9–14. QR Code, Scan Check-in, & Riwayat:** kartu QR potret HD, regenerasi QR, penolakan membership kedaluwarsa / QR nonaktif / scan ke-2 di hari yang sama oleh RPC `perform_check_in`, serta filter riwayat kunjungan.
-- [x] **15. WhatsApp Click-to-Chat:** pratinjau pesan terbuka ke `wa.me` dan tercatat di `notifications`.
-- [x] **16. Trainer & Booking Multi-Tanggal:** harga per sesi, deteksi tanggal bentrok, pembayaran tunai booking (`Tandai Lunas`), dan proteksi booking lunas dari pembatalan.
-- [x] **17–19. Laporan, Persistensi, & Keamanan RLS:** pendapatan membership & trainer terpisah, grafik `fl_chart`, ekspor PDF & Excel (`.xlsx`), serta akses data terlindungi RLS.
+Daftar di bawah ini memisahkan pengujian otomatis yang **sudah dijalankan dan lulus** melalui `flutter analyze` serta `flutter test` (`test/core_utils_test.dart`, `test/models_and_exporters_test.dart`, `test/widget_test.dart`) dari pengujian integrasi manual di perangkat fisik/layanan eksternal.
+
+### Teruji Otomatis (`flutter analyze` & `flutter test`)
+- [x] Analisis statis seluruh kode Dart (`flutter analyze` bersih tanpa error/warning).
+- [x] Transisi splash screen animasi ke navigasi utama 5 menu (*Home, Member, Scan, Transaksi, Laporan*).
+- [x] Validasi form Login Admin saat email dan kata sandi kosong dalam Bahasa Indonesia.
+- [x] Pemangkasan dan fallback nama profil admin (`AdminProfile`) serta konfigurasi nama/alamat gym (`GymConfig`).
+- [x] Normalisasi nomor WhatsApp lokal (`08xx`, `+62xx`, `8xx` → `628xx`), penolakan nomor tidak valid, dan pembentukan URL Click-to-Chat `wa.me`.
+- [x] Deteksi paket harian 1 hari (`isDailyPlanOnly`) agar tidak menampilkan kartu QR member.
+- [x] Pemetaan respons RPC `perform_check_in` (`CheckInResult`) dan tampilan layar hasil **Check-in Berhasil!** maupun **Check-in Ditolak**.
+- [x] Aturan ketat status pembayaran & pembatalan booking trainer (`canMarkPaid`, `canCancelOrReject`, serta keamanan data booking lama tanpa `total_amount`).
+- [x] Format mata uang Rupiah, format tanggal Indonesia & waktu WIB, ekspor dokumen laporan **PDF** valid (`%PDF-`), dan ekspor laporan **Excel (`.xlsx`)** rapi 3 sheet (*Ringkasan*, *Rincian Pendapatan*, *Distribusi Paket*).
+
+### Pengujian Integrasi & Perangkat Fisik (Verifikasi Manual dengan Supabase/Midtrans Aktif)
+- [ ] Login & logout akun admin langsung ke proyek Supabase aktif serta pemblokiran akun non-admin oleh RLS.
+- [ ] Operasi CRUD langsung ke database Supabase untuk Member, Paket Membership, Membership, dan Trainer.
+- [ ] Eksekusi RPC `verify_cash_payment` untuk pelunasan/penolakan pembayaran tunai di Supabase.
+- [ ] Pembayaran non-tunai end-to-end di Midtrans Sandbox (Snap `WebView`, notifikasi `midtrans-webhook`, dan tombol **Cek Status**).
+- [ ] Pemindaian QR langsung memakai kamera belakang perangkat Android dan validasi RPC `perform_check_in` terhadap data member live (aktif, kedaluwarsa, QR nonaktif, dan scan ke-2 di hari yang sama).
+- [ ] Penyimpanan multi-tanggal RPC `create_trainer_booking` (uji penolakan tanggal bentrok) dan pelunasan tunai `mark_trainer_booking_paid` di database live.
+- [ ] Pembukaan aplikasi WhatsApp eksternal dari perangkat Android melalui pratinjau Click-to-Chat dan penyimpanan log ke tabel `notifications`.
