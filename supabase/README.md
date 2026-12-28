@@ -8,6 +8,7 @@ Buka **Supabase Dashboard → SQL Editor**, lalu jalankan file berikut secara be
 3. `03_functions_rpc.sql` — membuat RPC transaksi (`verify_cash_payment`, `perform_check_in`, `regenerate_member_qr`).
 4. `04_seed.sql` — mengisi 5 paket membership awal sesuai PRD 5.4.
 5. `05_trainer_booking_upgrade.sql` — menambahkan harga per sesi trainer, tabel multi-tanggal `trainer_booking_dates` beserta RLS, dan RPC `create_trainer_booking` serta `mark_trainer_booking_paid`.
+6. `06_admin_register.sql` — menambahkan policy `admins_insert_self`, RPC `sync_admin_profile`, serta trigger `trg_on_auth_user_created` agar registrasi admin dari halaman **Daftar Admin** otomatis menyimpan nama ke `public.admins`.
 
 Jika menggunakan Edge Functions Midtrans, pastikan `service_role` memiliki hak akses penuh pada schema `public`:
 ```sql
@@ -16,8 +17,10 @@ grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 ```
 
-## 2. Membuat Akun Admin Pertama
-Karena tidak ada registrasi publik, akun admin dibuat lewat Dashboard Supabase:
+## 2. Membuat Akun Admin
+Setelah `06_admin_register.sql` dijalankan, Anda dapat langsung mendaftarkan akun admin lewat halaman **Daftar Admin** di aplikasi (cukup mengisi **Nama Admin**, **Email Admin**, dan **Kata Sandi**).
+
+Alternatifnya, akun admin juga dapat dibuat lewat Dashboard Supabase:
 
 1. Buka **Authentication → Users → Add user → Create new user**.
 2. Masukkan email dan password admin (centang *Auto Confirm User*).

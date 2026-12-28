@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/pages/login_page.dart';
+import '../../features/auth/pages/register_page.dart';
 import '../../features/check_in/data/check_in_models.dart';
 import '../../features/check_in/pages/scan_result_page.dart';
 import '../../features/check_in/pages/scan_shell_page.dart';
@@ -54,12 +55,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       final isLoggedIn = client.auth.currentSession != null;
-      final isLoggingIn = state.matchedLocation == '/login';
+      final isAuthRoute =
+          state.matchedLocation == '/login' ||
+          state.matchedLocation == '/register';
 
-      if (!isLoggedIn && !isLoggingIn) {
+      if (!isLoggedIn && !isAuthRoute) {
         return '/login';
       }
-      if (isLoggedIn && isLoggingIn) {
+      if (isLoggedIn && isAuthRoute) {
         return '/';
       }
       return null;
@@ -72,6 +75,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const RegisterPage(),
       ),
       GoRoute(
         path: '/perlu-tindakan',

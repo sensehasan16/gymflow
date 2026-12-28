@@ -19,7 +19,7 @@ final currentAdminProvider = FutureProvider<AdminProfile?>((ref) async {
   return repo.fetchCurrentAdmin();
 });
 
-/// Controller untuk proses login & logout admin.
+/// Controller untuk proses login, registrasi, & logout admin.
 class AuthController extends AsyncNotifier<void> {
   @override
   Future<void> build() async {}
@@ -41,6 +41,34 @@ class AuthController extends AsyncNotifier<void> {
     if (state.hasError) {
       throw state.error!;
     }
+    ref.invalidate(currentAdminProvider);
+  }
+
+  Future<bool> signUp({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final repo = ref.read(authRepositoryProvider);
+    if (repo == null) {
+      throw const AuthException(
+        'Konfigurasi Supabase belum diisi di env.json.',
+      );
+    }
+    state = const AsyncLoading();
+    bool sessionActive = false;
+    state = await AsyncValue.guard(() async {
+      sessionActive = await repo.signUp(
+        name: name,
+        email: email,
+        password: password,
+      );
+    });
+    if (state.hasError) {
+      throw state.error!;
+    }
+    ref.invalidate(currentAdminProvider);
+    return sessionActive;
   }
 
   Future<void> signOut() async {
@@ -48,6 +76,7 @@ class AuthController extends AsyncNotifier<void> {
     if (repo == null) return;
     state = const AsyncLoading();
     state = await AsyncValue.guard(repo.signOut);
+    ref.invalidate(currentAdminProvider);
   }
 }
 

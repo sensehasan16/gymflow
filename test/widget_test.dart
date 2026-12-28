@@ -5,9 +5,13 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gymflow/app.dart';
+import 'package:gymflow/features/auth/data/admin_model.dart';
 import 'package:gymflow/features/auth/pages/login_page.dart';
+import 'package:gymflow/features/auth/pages/register_page.dart';
+import 'package:gymflow/features/auth/providers/auth_provider.dart';
 import 'package:gymflow/features/check_in/data/check_in_models.dart';
 import 'package:gymflow/features/check_in/pages/scan_result_page.dart';
+import 'package:gymflow/features/dashboard/pages/dashboard_page.dart';
 
 void main() {
   setUpAll(() async {
@@ -54,6 +58,60 @@ void main() {
     expect(find.text('Email admin wajib diisi.'), findsOneWidget);
     expect(find.text('Kata sandi wajib diisi.'), findsOneWidget);
   });
+
+  testWidgets(
+    'RegisterPage hanya memiliki 3 input (Nama, Email, Kata Sandi) dan memvalidasi form',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(home: RegisterPage()),
+        ),
+      );
+
+      expect(find.byType(TextFormField), findsNWidgets(3));
+      expect(find.text('Nama Admin'), findsOneWidget);
+      expect(find.text('Email Admin'), findsOneWidget);
+      expect(find.text('Kata Sandi'), findsOneWidget);
+
+      final submitButton = find.widgetWithText(ElevatedButton, 'Daftar Admin');
+      await tester.ensureVisible(submitButton);
+      await tester.tap(submitButton);
+      await tester.pump();
+
+      expect(find.text('Nama admin wajib diisi.'), findsOneWidget);
+      expect(find.text('Email admin wajib diisi.'), findsOneWidget);
+      expect(find.text('Kata sandi wajib diisi.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'DashboardPage menyamakan sapaan Halo dengan nama admin yang terdaftar',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currentAdminProvider.overrideWith(
+              (ref) async => const AdminProfile(
+                id: 'adm-1',
+                authUserId: 'uid-1',
+                name: 'Rizky Pratama',
+                email: 'rizky@contoh-gym.id',
+              ),
+            ),
+          ],
+          child: const MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: true),
+              child: DashboardPage(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Halo, Rizky Pratama'), findsOneWidget);
+    },
+  );
 
   testWidgets('ScanResultPage menampilkan status Berhasil dan Ditolak', (
     WidgetTester tester,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/env_config.dart';
@@ -328,6 +329,32 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                           ),
                                         ],
                                       ),
+                              ),
+                              const SizedBox(height: 12),
+                              TextButton(
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () => GoRouter.maybeOf(
+                                        context,
+                                      )?.go('/register'),
+                                child: const Text.rich(
+                                  TextSpan(
+                                    text: 'Belum punya akun? ',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: 'Daftar Admin',
+                                        style: TextStyle(
+                                          color: AppColors.accentCyan,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ],
                           ),

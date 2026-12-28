@@ -8,6 +8,7 @@ import '../../../core/config/gym_config.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../shared/providers/supabase_provider.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/initial_avatar.dart';
 import '../../../shared/widgets/scale_tap.dart';
@@ -27,6 +28,14 @@ class DashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final adminAsync = ref.watch(currentAdminProvider);
+    ref.watch(authStateChangesProvider);
+    final sessionUser = ref.watch(supabaseClientProvider)?.auth.currentUser;
+    final metaName =
+        (sessionUser?.userMetadata?['name'] ??
+                sessionUser?.userMetadata?['full_name'] ??
+                '')
+            .toString()
+            .trim();
     final summaryAsync = ref.watch(dashboardSummaryProvider);
     final gymSettingsAsync = ref.watch(gymSettingsProvider);
     final gymSettings = gymSettingsAsync.asData?.value;
@@ -34,8 +43,12 @@ class DashboardPage extends ConsumerWidget {
     final displayGymAddress = gymSettings?.gymAddress ?? GymConfig.gymAddress;
     final customBannerBytes = gymSettings?.bannerBytes;
     final rawAdminName = adminAsync.asData?.value?.name.trim() ?? '';
-    final adminName = rawAdminName.isNotEmpty ? rawAdminName : 'Admin';
-    final adminEmail = adminAsync.asData?.value?.email ?? '-';
+    final resolvedAdminName = rawAdminName.isNotEmpty ? rawAdminName : metaName;
+    final adminName = resolvedAdminName.isNotEmpty
+        ? resolvedAdminName
+        : 'Admin';
+    final adminEmail =
+        adminAsync.asData?.value?.email ?? sessionUser?.email ?? '-';
     final todayLabel = DateFormat('EEEE, d MMM yyyy', 'id_ID')
         .format(DateTime.now());
 

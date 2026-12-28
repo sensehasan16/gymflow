@@ -46,7 +46,8 @@ flowchart LR
 1. **Splash Animasi & Navigasi Gelap Solid (`#0B132B`):**
    - Splash pembuka 2,6 detik menggunakan aset asli (`logo_mark.png` & `logo_wordmark.png`) dengan transisi menyusut ke kartu banner Dashboard atau tombol Masuk (menghormati pengaturan kurangi animasi perangkat).
    - Navigasi bawah 5 menu (*Home, Member, Scan, Transaksi, Laporan*) dengan efek *liquid glass* khusus pada bottom navigation bar.
-2. **Autentikasi Admin & Pengaturan Profil Gym:**
+2. **Autentikasi Admin (Login & Register) & Pengaturan Profil Gym:**
+   - Registrasi akun admin langsung dari aplikasi (hanya **Nama**, **Email**, dan **Kata Sandi**) yang otomatis menyinkronkan nama ke `public.admins` dan sapaan `Halo, <Nama>` di Dashboard.
    - Login/logout Supabase Auth dengan pemeriksaan tabel `admins` dan Row Level Security (RLS) penuh.
    - Menu profil di Dashboard untuk mengganti nama gym, alamat gym, serta foto banner gym (dilengkapi panduan ukuran `1200 × 480 px` rasio `5:2`).
 3. **Dashboard & Halaman Perlu Tindakan:**
@@ -88,6 +89,7 @@ gymflow/
 │   ├── 03_functions_rpc.sql             # RPC verify_cash_payment, perform_check_in, regenerate_member_qr
 │   ├── 04_seed.sql                      # Seed 5 paket membership awal
 │   ├── 05_trainer_booking_upgrade.sql   # Harga sesi trainer, tabel multi-tanggal, & RPC booking trainer
+│   ├── 06_admin_register.sql            # Policy, RPC, & trigger sinkronisasi registrasi admin baru
 │   ├── README.md                        # Panduan setup SQL, akun admin, & Edge Functions
 │   └── functions/
 │       ├── _shared/midtrans_helper.ts   # Verifikasi admin, SHA-512 signature, & update pembayaran idempoten
@@ -130,7 +132,8 @@ gymflow/
    3. `supabase/03_functions_rpc.sql`
    4. `supabase/04_seed.sql`
    5. `supabase/05_trainer_booking_upgrade.sql`
-2. Buat user admin di **Authentication → Users → Add user → Create new user** (aktifkan *Auto Confirm User*), salin **User UID**, lalu daftarkan ke tabel `public.admins` lewat SQL Editor:
+   6. `supabase/06_admin_register.sql`
+2. Daftarkan akun admin baru langsung melalui halaman **Daftar Admin** di aplikasi (isi **Nama Admin**, **Email Admin**, dan **Kata Sandi**), atau buat lewat **Authentication → Users → Add user** lalu tambahkan ke `public.admins`:
    ```sql
    insert into public.admins (auth_user_id, name)
    values ('00000000-0000-0000-0000-000000000000', 'Admin Contoh');
