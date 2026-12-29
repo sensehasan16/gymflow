@@ -1,4 +1,5 @@
 import {
+  applyMidtransBookingResult,
   applyMidtransPaymentResult,
   createServiceClient,
   jsonResponse,
@@ -7,6 +8,7 @@ import {
 } from '../_shared/midtrans_helper.ts';
 
 // Webhook Midtrans dipanggil langsung oleh server Midtrans (--no-verify-jwt).
+// Mendukung order Membership (GF-...) dan order Booking Trainer (GFB-...).
 Deno.serve(async (req) => {
   if (req.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405);
@@ -46,7 +48,10 @@ Deno.serve(async (req) => {
     }
 
     const serviceClient = createServiceClient();
-    const { data: payment, error: findErr } = await serviceClient
+    const nextStatus = mapMidtransStatus(transactionStatus, fraudStatus);
+
+    // 1. Cek pada tabel payments (Paket Membership)
+    const { data: payment } = await serviceClient
       .from('payments')
       .select(
         'id, amount, status, membership_id, memberships(id, member_id, membership_plans(duration_days))',
@@ -54,30 +59,55 @@ Deno.serve(async (req) => {
       .eq('order_id', orderId)
       .maybeSingle();
 
-    if (findErr || !payment) {
-      return jsonResponse({ error: 'Order tidak ditemukan' }, 404);
+    if (payment) {
+      if (Math.round(Number(grossAmount)) !== Number(payment.amount)) {
+        return jsonResponse({ error: 'Nominal tidak sesuai' }, 400);
+      }
+
+      const membership = payment.memberships as Record<string, unknown>;
+      const plan = membership.membership_plans as Record<string, unknown>;
+
+      const result = await applyMidtransPaymentResult(serviceClient, {
+        paymentId: String(payment.id),
+        membershipId: String(payment.membership_id),
+        memberId: String(membership.member_id),
+        durationDays: Number(plan.duration_days),
+        currentStatus: String(payment.status),
+        nextStatus,
+        transactionId,
+        paymentType,
+      });
+
+      return jsonResponse({ ok: true, ...result });
     }
 
-    if (Math.round(Number(grossAmount)) !== Number(payment.amount)) {
-      return jsonResponse({ error: 'Nominal tidak sesuai' }, 400);
+    // 2. Cek pada tabel trainer_bookings (Booking Personal Trainer)
+    const { data: booking } = await serviceClient
+      .from('trainer_bookings')
+      .select('id, total_amount, status, payment_status')
+      .eq('order_id', orderId)
+      .maybeSingle();
+
+    if (booking) {
+      if (
+        Math.round(Number(grossAmount)) !== Number(booking.total_amount ?? 0)
+      ) {
+        return jsonResponse({ error: 'Nominal booking tidak sesuai' }, 400);
+      }
+
+      const result = await applyMidtransBookingResult(serviceClient, {
+        bookingId: String(booking.id),
+        currentBookingStatus: String(booking.status),
+        currentPaymentStatus: String(booking.payment_status),
+        nextStatus,
+        transactionId,
+        paymentType,
+      });
+
+      return jsonResponse({ ok: true, ...result });
     }
 
-    const membership = payment.memberships as Record<string, unknown>;
-    const plan = membership.membership_plans as Record<string, unknown>;
-    const nextStatus = mapMidtransStatus(transactionStatus, fraudStatus);
-
-    const result = await applyMidtransPaymentResult(serviceClient, {
-      paymentId: String(payment.id),
-      membershipId: String(payment.membership_id),
-      memberId: String(membership.member_id),
-      durationDays: Number(plan.duration_days),
-      currentStatus: String(payment.status),
-      nextStatus,
-      transactionId,
-      paymentType,
-    });
-
-    return jsonResponse({ ok: true, ...result });
+    return jsonResponse({ error: 'Order tidak ditemukan' }, 404);
   } catch (err) {
     return jsonResponse(
       { error: err instanceof Error ? err.message : 'Terjadi kesalahan' },

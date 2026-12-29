@@ -6,23 +6,35 @@ import '../../../shared/widgets/top_segment_tabs.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../../membership_plans/widgets/plans_tab_view.dart';
 import '../../memberships/widgets/memberships_tab_view.dart';
+import '../../trainers/widgets/bookings_tab_view.dart';
+import '../../trainers/widgets/trainers_tab_view.dart';
 import '../widgets/payments_tab_view.dart';
 
-/// Halaman induk menu Transaksi dengan tab atas: Transaksi, Membership, Paket.
+/// Halaman induk menu Transaksi dengan tab atas:
+/// Transaksi, Membership, Paket, Booking, Trainer.
 /// Posisi tab tersimpan di [transactionsTabIndexProvider] saat berpindah menu.
 class TransactionsShellPage extends ConsumerWidget {
   const TransactionsShellPage({super.key});
 
-  static const _tabs = ['Transaksi', 'Membership', 'Paket'];
+  static const _tabs = [
+    'Transaksi',
+    'Membership',
+    'Paket',
+    'Booking',
+    'Trainer',
+  ];
   static const _titles = [
     'Transaksi',
     'Membership',
     'Paket Membership',
+    'Booking Trainer',
+    'Data Trainer',
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedTab = ref.watch(transactionsTabIndexProvider);
+    final rawSelectedTab = ref.watch(transactionsTabIndexProvider);
+    final selectedTab = rawSelectedTab.clamp(0, _tabs.length - 1);
 
     return Scaffold(
       body: SafeArea(
@@ -54,6 +66,8 @@ class TransactionsShellPage extends ConsumerWidget {
                     PaymentsTabView(),
                     MembershipsTabView(),
                     PlansTabView(),
+                    BookingsTabView(),
+                    TrainersTabView(),
                   ],
                 ),
               ),

@@ -177,7 +177,9 @@ class _TrainerCard extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
                     onPressed: () {
-                      ref.read(scanTabIndexProvider.notifier).setIndex(3);
+                      ref
+                          .read(transactionsTabIndexProvider.notifier)
+                          .setIndex(3);
                     },
                     child: const Text('Jadwal'),
                   ),

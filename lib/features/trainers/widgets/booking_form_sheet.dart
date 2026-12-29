@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -31,6 +32,7 @@ class _BookingFormSheet extends ConsumerStatefulWidget {
 class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
   String? _memberId;
   String? _trainerId;
+  String _paymentMethod = 'cash';
   final List<DateTime> _selectedDates = [];
   TimeOfDay _startTime = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _endTime = const TimeOfDay(hour: 10, minute: 0);
@@ -116,22 +118,37 @@ class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
 
     setState(() => _isSubmitting = true);
     try {
-      await repo.createBookingMultiDate(
+      final result = await repo.createBookingMultiDate(
         memberId: _memberId!,
         trainerId: _trainerId!,
         dates: _selectedDates,
         startTime: '${_formatTimeOfDay(_startTime)}:00',
         endTime: '${_formatTimeOfDay(_endTime)}:00',
+        paymentMethod: _paymentMethod,
         notes: _notesController.text,
       );
 
       ref.invalidate(trainerBookingsProvider);
       ref.invalidate(trainersListProvider);
       if (!mounted) return;
+
+      final router = GoRouter.maybeOf(context);
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Booking trainer berhasil dicatat.')),
-      );
+
+      if (result.midtransWarning != null) {
+        messenger.showSnackBar(SnackBar(content: Text(result.midtransWarning!)));
+      } else {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Booking trainer berhasil dicatat.')),
+        );
+      }
+
+      if (_paymentMethod == 'midtrans' &&
+          result.bookingId != null &&
+          router != null) {
+        router.push('/booking/${result.bookingId}');
+      }
     } catch (e) {
       if (!mounted) return;
       final raw = e.toString();
@@ -312,6 +329,33 @@ class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
                   hintText: 'Contoh: Fokus latihan upper body',
                 ),
               ),
+              const SizedBox(height: 14),
+              const Text(
+                'Metode Pembayaran',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _BookingMethodChip(
+                      label: 'Tunai',
+                      icon: Icons.payments_outlined,
+                      selected: _paymentMethod == 'cash',
+                      onTap: () => setState(() => _paymentMethod = 'cash'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _BookingMethodChip(
+                      label: 'Midtrans Sandbox',
+                      icon: Icons.qr_code_2_rounded,
+                      selected: _paymentMethod == 'midtrans',
+                      onTap: () => setState(() => _paymentMethod = 'midtrans'),
+                    ),
+                  ),
+                ],
+              ),
               if (selectedTrainer != null) ...[
                 const SizedBox(height: 14),
                 Container(
@@ -324,9 +368,11 @@ class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Ringkasan Biaya (Tunai)',
-                        style: TextStyle(
+                      Text(
+                        _paymentMethod == 'midtrans'
+                            ? 'Ringkasan Biaya (Midtrans Sandbox)'
+                            : 'Ringkasan Biaya (Tunai)',
+                        style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
                         ),
@@ -357,10 +403,75 @@ class _BookingFormSheetState extends ConsumerState<_BookingFormSheet> {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(shape: const StadiumBorder()),
                 onPressed: _isSubmitting ? null : _submit,
-                child: Text(_isSubmitting ? 'Menyimpan...' : 'Simpan Booking'),
+                child: Text(
+                  _isSubmitting
+                      ? 'Menyimpan...'
+                      : (_paymentMethod == 'midtrans'
+                            ? 'Simpan & Bayar Midtrans'
+                            : 'Simpan Booking'),
+                ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BookingMethodChip extends StatelessWidget {
+  const _BookingMethodChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.primaryButton.withValues(alpha: 0.16)
+              : AppColors.background,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? AppColors.primaryButton : AppColors.border,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: selected ? AppColors.primaryButton : AppColors.accentCyan,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: selected
+                      ? AppColors.primaryButton
+                      : AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

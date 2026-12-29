@@ -9,6 +9,7 @@ Buka **Supabase Dashboard → SQL Editor**, lalu jalankan file berikut secara be
 4. `04_seed.sql` — mengisi 5 paket membership awal sesuai PRD 5.4.
 5. `05_trainer_booking_upgrade.sql` — menambahkan harga per sesi trainer, tabel multi-tanggal `trainer_booking_dates` beserta RLS, dan RPC `create_trainer_booking` serta `mark_trainer_booking_paid`.
 6. `06_admin_register.sql` — menambahkan policy `admins_insert_self`, RPC `sync_admin_profile`, serta trigger `trg_on_auth_user_created` agar registrasi admin dari halaman **Daftar Admin** otomatis menyimpan nama ke `public.admins`.
+7. `08_trainer_booking_midtrans.sql` — menambahkan dukungan metode pembayaran **Midtrans Sandbox** pada `trainer_bookings` beserta pembaruan RPC `create_trainer_booking` & `mark_trainer_booking_paid`. *(File `07_reset_data_and_seed_trainers.sql` bersifat opsional jika ingin me-reset data member/transaksi dan mengisi 5 trainer contoh).*
 
 Jika menggunakan Edge Functions Midtrans, pastikan `service_role` memiliki hak akses penuh pada schema `public`:
 ```sql

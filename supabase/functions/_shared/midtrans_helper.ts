@@ -221,3 +221,72 @@ export async function applyMidtransPaymentResult(
 
   return { status: params.nextStatus, updated: true };
 }
+
+export async function applyMidtransBookingResult(
+  serviceClient: SupabaseClient,
+  params: {
+    bookingId: string;
+    currentBookingStatus: string;
+    currentPaymentStatus: string;
+    nextStatus: 'paid' | 'pending' | 'rejected' | 'cancelled';
+    transactionId?: string;
+    paymentType?: string;
+  },
+): Promise<{ status: string; updated: boolean }> {
+  // Idempoten: jangan ubah jika booking sudah Lunas atau sudah batal/ditolak
+  if (params.currentPaymentStatus === 'paid') {
+    return { status: 'paid', updated: false };
+  }
+  if (
+    params.currentBookingStatus === 'cancelled' ||
+    params.currentBookingStatus === 'rejected'
+  ) {
+    return { status: params.currentBookingStatus, updated: false };
+  }
+
+  if (params.nextStatus === 'pending') {
+    await serviceClient
+      .from('trainer_bookings')
+      .update({
+        midtrans_transaction_id: params.transactionId ?? null,
+        payment_type: params.paymentType ?? null,
+      })
+      .eq('id', params.bookingId)
+      .eq('payment_status', 'unpaid');
+    return { status: 'pending', updated: false };
+  }
+
+  if (params.nextStatus === 'paid') {
+    const nextBookingStatus =
+      params.currentBookingStatus === 'pending'
+        ? 'approved'
+        : params.currentBookingStatus;
+
+    await serviceClient
+      .from('trainer_bookings')
+      .update({
+        payment_status: 'paid',
+        status: nextBookingStatus,
+        paid_at: new Date().toISOString(),
+        midtrans_transaction_id: params.transactionId ?? null,
+        payment_type: params.paymentType ?? null,
+      })
+      .eq('id', params.bookingId)
+      .eq('payment_status', 'unpaid');
+
+    return { status: 'paid', updated: true };
+  }
+
+  // deny -> rejected, expire/cancel/failure -> cancelled
+  await serviceClient
+    .from('trainer_bookings')
+    .update({
+      status: params.nextStatus,
+      midtrans_transaction_id: params.transactionId ?? null,
+      payment_type: params.paymentType ?? null,
+    })
+    .eq('id', params.bookingId)
+    .eq('payment_status', 'unpaid');
+
+  return { status: params.nextStatus, updated: true };
+}

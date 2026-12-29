@@ -23,7 +23,7 @@ class TrainerModel {
   final int activeClientCount;
 }
 
-/// Model jadwal booking trainer beserta multi-tanggal dan status pembayaran tunai.
+/// Model jadwal booking trainer beserta multi-tanggal dan status pembayaran (Tunai & Midtrans).
 class TrainerBookingModel {
   const TrainerBookingModel({
     required this.id,
@@ -38,6 +38,11 @@ class TrainerBookingModel {
     required this.endTime,
     required this.status,
     required this.paymentStatus,
+    this.paymentMethod = 'cash',
+    this.orderId,
+    this.paymentUrl,
+    this.midtransTransactionId,
+    this.paymentType,
     this.sessionPrice,
     this.totalAmount,
     this.paidAt,
@@ -57,15 +62,38 @@ class TrainerBookingModel {
   final int? sessionPrice;
   final int? totalAmount;
   final String paymentStatus;
+  final String paymentMethod;
+  final String? orderId;
+  final String? paymentUrl;
+  final String? midtransTransactionId;
+  final String? paymentType;
   final DateTime? paidAt;
   final String? notes;
   final String status;
 
   bool get isPaid => paymentStatus == 'paid';
 
+  bool get isMidtrans => paymentMethod == 'midtrans';
+
+  String get paymentMethodLabel => isMidtrans ? 'Midtrans Sandbox' : 'Tunai';
+
+  String get displayOrderCode =>
+      orderId ??
+      'BKG-${id.length >= 8 ? id.substring(0, 8).toUpperCase() : id.toUpperCase()}';
+
   bool get hasRecordedPrice => totalAmount != null && totalAmount! > 0;
 
+  /// Tombol Tandai Lunas manual hanya berlaku untuk metode Tunai.
   bool get canMarkPaid =>
+      !isMidtrans &&
+      !isPaid &&
+      hasRecordedPrice &&
+      status != 'cancelled' &&
+      status != 'rejected';
+
+  /// Tombol Buka Pembayaran Midtrans & Cek Status berlaku untuk metode Midtrans yang belum lunas.
+  bool get canPayWithMidtrans =>
+      isMidtrans &&
       !isPaid &&
       hasRecordedPrice &&
       status != 'cancelled' &&

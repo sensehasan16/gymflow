@@ -4,27 +4,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shared/widgets/animated_indexed_stack.dart';
 import '../../../shared/widgets/top_segment_tabs.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
-import '../../trainers/widgets/bookings_tab_view.dart';
-import '../../trainers/widgets/trainers_tab_view.dart';
 import '../widgets/check_in_history_tab_view.dart';
 import '../widgets/qr_scanner_tab_view.dart';
 
-/// Halaman induk menu Scan dengan tab atas: Scan QR, Riwayat, Trainer, Booking.
+/// Halaman induk menu Scan dengan tab atas: Scan QR dan Riwayat.
 /// Posisi tab tersimpan di [scanTabIndexProvider] saat berpindah menu.
 class ScanShellPage extends ConsumerWidget {
   const ScanShellPage({super.key});
 
-  static const _tabs = ['Scan QR', 'Riwayat', 'Trainer', 'Booking'];
+  static const _tabs = ['Scan QR', 'Riwayat'];
   static const _titles = [
     'Scan QR Check-in',
     'Riwayat Check-in',
-    'Data Trainer',
-    'Booking Trainer',
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedTab = ref.watch(scanTabIndexProvider);
+    final rawSelectedTab = ref.watch(scanTabIndexProvider);
+    final selectedTab = rawSelectedTab.clamp(0, _tabs.length - 1);
 
     return Scaffold(
       body: SafeArea(
@@ -51,11 +48,9 @@ class ScanShellPage extends ConsumerWidget {
               Expanded(
                 child: AnimatedIndexedStack(
                   index: selectedTab,
-                  children: const [
-                    QrScannerTabView(),
-                    CheckInHistoryTabView(),
-                    TrainersTabView(),
-                    BookingsTabView(),
+                  children: [
+                    QrScannerTabView(isTabActive: selectedTab == 0),
+                    const CheckInHistoryTabView(),
                   ],
                 ),
               ),

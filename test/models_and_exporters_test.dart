@@ -168,6 +168,50 @@ void main() {
       );
       expect(legacyNoPrice.hasRecordedPrice, isFalse);
       expect(legacyNoPrice.canMarkPaid, isFalse);
+
+      final midtransUnpaid = TrainerBookingModel(
+        id: 'b5',
+        memberId: 'm1',
+        memberName: 'Budi',
+        memberCode: 'GF-0001',
+        memberWhatsapp: '628123',
+        trainerId: 't1',
+        trainerName: 'Coach Andi',
+        dates: [DateTime(2026, 12, 30)],
+        startTime: '09:00:00',
+        endTime: '10:00:00',
+        sessionPrice: 150000,
+        totalAmount: 150000,
+        status: 'pending',
+        paymentStatus: 'unpaid',
+        paymentMethod: 'midtrans',
+        orderId: 'GFB-123',
+      );
+      expect(midtransUnpaid.isMidtrans, isTrue);
+      expect(midtransUnpaid.paymentMethodLabel, 'Midtrans Sandbox');
+      expect(midtransUnpaid.canMarkPaid, isFalse);
+      expect(midtransUnpaid.canPayWithMidtrans, isTrue);
+
+      final midtransPaid = TrainerBookingModel(
+        id: 'b6',
+        memberId: 'm1',
+        memberName: 'Budi',
+        memberCode: 'GF-0001',
+        memberWhatsapp: '628123',
+        trainerId: 't1',
+        trainerName: 'Coach Andi',
+        dates: [DateTime(2026, 12, 30)],
+        startTime: '09:00:00',
+        endTime: '10:00:00',
+        sessionPrice: 150000,
+        totalAmount: 150000,
+        status: 'approved',
+        paymentStatus: 'paid',
+        paymentMethod: 'midtrans',
+      );
+      expect(midtransPaid.canMarkPaid, isFalse);
+      expect(midtransPaid.canPayWithMidtrans, isFalse);
+      expect(midtransPaid.canCancelOrReject, isFalse);
     });
   });
 

@@ -273,7 +273,7 @@ class _BookingCard extends ConsumerWidget {
                         const SizedBox(height: 4),
                         Text(
                           booking.hasRecordedPrice
-                              ? CurrencyFormatter.format(booking.totalAmount!)
+                              ? '${booking.paymentMethodLabel} · ${CurrencyFormatter.format(booking.totalAmount!)}'
                               : 'Harga belum dicatat',
                           style: TextStyle(
                             fontSize: 13,

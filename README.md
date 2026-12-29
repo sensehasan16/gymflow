@@ -57,7 +57,7 @@ flowchart LR
    - CRUD member, pencarian nama/kode/WhatsApp, filter status, dan normalisasi nomor WhatsApp otomatis (`628...`).
    - Kartu member interaktif (ketuk untuk membalik 3D sumbu Y ke tampilan QR besar), regenerasi/nonaktifkan QR via RPC `regenerate_member_qr`, serta ekspor **Simpan / Bagikan Kartu PNG** potret HP dengan QR besar.
 5. **Paket, Membership, & Pembayaran (Tunai + Midtrans Sandbox):**
-   - Tab terpadu **Transaksi | Membership | Paket** dengan posisi tab tersimpan.
+   - Tab terpadu di menu Transaksi (**Transaksi | Membership | Paket | Booking | Trainer**) dengan posisi tab tersimpan.
    - **Tunai:** tombol **Verifikasi Lunas**, **Tolak** (wajib alasan pada `reject_reason`), dan **Batalkan** dalam satu transaksi RPC `verify_cash_payment`.
    - **Midtrans Sandbox:** harga diambil langsung dari database oleh Edge Function `create-payment`, halaman pembayaran Snap tampil di dalam aplikasi (`WebView`), pembaruan status idempoten oleh `midtrans-webhook` (verifikasi SHA-512 `signature_key`, nominal, dan `order_id`), serta tombol **Cek Status** (`check-payment-status`).
 6. **Scan QR, Input ID Manual, & Riwayat Check-in:**
@@ -66,7 +66,7 @@ flowchart LR
 7. **Data Trainer & Booking Multi-Tanggal:**
    - CRUD trainer dengan harga per sesi wajib (`> 0`).
    - Booking trainer multi-tanggal (tidak boleh tanggal lampau, tanggal ganda dibersihkan, cek bentrok jadwal per tanggal, dan total biaya dihitung ulang di database via RPC `create_trainer_booking`).
-   - Pembayaran booking tunai dengan tombol **Tandai Lunas** (`mark_trainer_booking_paid`), aturan anti-pembatalan setelah lunas, serta dukungan aman untuk data booking lama tanpa harga.
+   - Pembayaran booking mendukung **Tunai** (tombol **Tandai Lunas** via `mark_trainer_booking_paid`) maupun **Midtrans Sandbox** (halaman Snap in-app `WebView`, sinkronisasi `midtrans-webhook`, dan tombol **Cek Status Midtrans**), aturan anti-pembatalan setelah lunas, serta dukungan aman untuk data booking lama tanpa harga.
 8. **WhatsApp Click-to-Chat & Laporan (PDF + Excel):**
    - Pratinjau pesan WhatsApp sebelum membuka `wa.me` dan pencatatan riwayat pengiriman ke tabel `notifications`.
    - Laporan periode (*Minggu Ini, Bulan Ini, 3 Bulan, Tahun Ini*) dengan grafik `fl_chart`, pemisahan **Pendapatan Membership** dan **Pendapatan Trainer**, distribusi paket aktif, serta ekspor **PDF** dan **Excel (`.xlsx` 3 sheet rapi)**.
@@ -90,6 +90,8 @@ gymflow/
 │   ├── 04_seed.sql                      # Seed 5 paket membership awal
 │   ├── 05_trainer_booking_upgrade.sql   # Harga sesi trainer, tabel multi-tanggal, & RPC booking trainer
 │   ├── 06_admin_register.sql            # Policy, RPC, & trigger sinkronisasi registrasi admin baru
+│   ├── 07_reset_data_and_seed_trainers.sql # Opsional: reset member/transaksi & seed 5 trainer awal
+│   ├── 08_trainer_booking_midtrans.sql  # Kolom & RPC pembayaran Midtrans pada booking trainer
 │   ├── README.md                        # Panduan setup SQL, akun admin, & Edge Functions
 │   └── functions/
 │       ├── _shared/midtrans_helper.ts   # Verifikasi admin, SHA-512 signature, & update pembayaran idempoten

@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -11,12 +13,13 @@ import '../../../shared/widgets/initial_avatar.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../../notifications/widgets/whatsapp_preview_sheet.dart';
+import '../../payments/pages/midtrans_webview_page.dart';
 import '../../reports/providers/reports_provider.dart';
 import '../data/trainer_models.dart';
 import '../providers/trainers_provider.dart';
 
 /// Halaman Detail Booking Trainer: menampilkan seluruh tanggal, total, status booking,
-/// status pembayaran tunai, dan tombol Tandai Lunas.
+/// metode pembayaran (Tunai / Midtrans Sandbox), Tandai Lunas (Tunai), atau Snap WebView + Cek Status.
 class BookingDetailPage extends ConsumerStatefulWidget {
   const BookingDetailPage({super.key, required this.bookingId});
 
@@ -61,6 +64,83 @@ class _BookingDetailPageState extends ConsumerState<BookingDetailPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Gagal menandai lunas: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _openMidtransSnap(TrainerBookingModel booking) async {
+    final repo = ref.read(trainersRepositoryProvider);
+    if (repo == null) return;
+
+    setState(() => _isBusy = true);
+    try {
+      var url = booking.paymentUrl;
+      var orderId = booking.orderId;
+
+      if (url == null || url.isEmpty) {
+        final data = await repo.createBookingMidtransPayment(booking.id);
+        url = data['payment_url'] as String?;
+        orderId = data['order_id'] as String?;
+        _invalidateAll();
+      }
+
+      if (!mounted || url == null || url.isEmpty) return;
+
+      if (kIsWeb) {
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      } else {
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => MidtransWebViewPage(
+              paymentUrl: url!,
+              orderId: orderId ?? booking.displayOrderCode,
+            ),
+          ),
+        );
+      }
+
+      // Setelah WebView ditutup, langsung sinkronkan status pembayaran
+      if (mounted) {
+        await _checkMidtransStatus(booking, silentIfPending: true);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal membuka pembayaran Midtrans: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _checkMidtransStatus(
+    TrainerBookingModel booking, {
+    bool silentIfPending = false,
+  }) async {
+    final repo = ref.read(trainersRepositoryProvider);
+    if (repo == null) return;
+
+    setState(() => _isBusy = true);
+    try {
+      final result = await repo.checkBookingMidtransStatus(booking.id);
+      _invalidateAll();
+      if (!mounted) return;
+      final status = result['status'] ?? 'pending';
+      if (silentIfPending && status == 'pending') return;
+
+      final String msg;
+      if (status == 'paid') {
+        msg = 'Pembayaran Midtrans berhasil! Booking berstatus Lunas.';
+      } else {
+        msg = result['message'] as String? ?? 'Status Midtrans: $status';
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    } catch (e) {
+      if (!mounted || silentIfPending) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal mengecek status Midtrans: $e')),
       );
     } finally {
       if (mounted) setState(() => _isBusy = false);
@@ -206,7 +286,7 @@ class _BookingDetailPageState extends ConsumerState<BookingDetailPage> {
                       ),
                       const SizedBox(height: 14),
 
-                      // Info Trainer & Member
+                      // Info Trainer, Member, & Metode Pembayaran
                       Card(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(22),
@@ -253,6 +333,28 @@ class _BookingDetailPageState extends ConsumerState<BookingDetailPage> {
                                 label: 'Jam Sesi',
                                 value: booking.timeRange,
                               ),
+                              const SizedBox(height: 8),
+                              _RowItem(
+                                label: 'Metode Pembayaran',
+                                value: booking.paymentMethodLabel,
+                                valueColor: AppColors.accentCyan,
+                              ),
+                              if (booking.orderId != null &&
+                                  booking.orderId!.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                _RowItem(
+                                  label: 'Order ID Midtrans',
+                                  value: booking.orderId!,
+                                ),
+                              ],
+                              if (booking.paymentType != null &&
+                                  booking.paymentType!.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                _RowItem(
+                                  label: 'Kanal Midtrans',
+                                  value: booking.paymentType!,
+                                ),
+                              ],
                               if (booking.notes != null &&
                                   booking.notes!.isNotEmpty) ...[
                                 const SizedBox(height: 8),
@@ -313,7 +415,7 @@ class _BookingDetailPageState extends ConsumerState<BookingDetailPage> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Tombol Tandai Lunas (Tunai)
+                      // Tombol Pembayaran Tunai: Tandai Lunas
                       if (booking.canMarkPaid) ...[
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
@@ -324,6 +426,40 @@ class _BookingDetailPageState extends ConsumerState<BookingDetailPage> {
                           icon: const Icon(Icons.payments_outlined),
                           label: const Text('Tandai Lunas (Tunai)'),
                         ),
+                        const SizedBox(height: 10),
+                      ],
+
+                      // Tombol Pembayaran Non-tunai: Midtrans Snap WebView + Cek Status
+                      if (booking.canPayWithMidtrans) ...[
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            shape: const StadiumBorder(),
+                            minimumSize: const Size.fromHeight(50),
+                          ),
+                          onPressed: _isBusy
+                              ? null
+                              : () => _openMidtransSnap(booking),
+                          icon: const Icon(Icons.payment_rounded),
+                          label: Text(
+                            booking.paymentUrl != null
+                                ? 'Buka Pembayaran Midtrans'
+                                : 'Buat & Buka Pembayaran Midtrans',
+                          ),
+                        ),
+                        if (booking.orderId != null) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              shape: const StadiumBorder(),
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            onPressed: _isBusy
+                                ? null
+                                : () => _checkMidtransStatus(booking),
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text('Cek Status Midtrans'),
+                          ),
+                        ],
                         const SizedBox(height: 10),
                       ],
 
@@ -356,7 +492,7 @@ class _BookingDetailPageState extends ConsumerState<BookingDetailPage> {
                                   onPressed: _isBusy
                                       ? null
                                       : () =>
-                                          _updateStatus(booking, 'rejected'),
+                                            _updateStatus(booking, 'rejected'),
                                   child: const Text('Tolak'),
                                 ),
                               ),
@@ -392,7 +528,7 @@ class _BookingDetailPageState extends ConsumerState<BookingDetailPage> {
                                   onPressed: _isBusy
                                       ? null
                                       : () =>
-                                          _updateStatus(booking, 'cancelled'),
+                                            _updateStatus(booking, 'cancelled'),
                                   child: const Text('Batalkan'),
                                 ),
                               ),
@@ -427,7 +563,7 @@ class _BookingDetailPageState extends ConsumerState<BookingDetailPage> {
                               customMessage:
                                   'Halo ${booking.memberName}, jadwal sesi latihan Anda bersama ${booking.trainerName} '
                                   'pada tanggal $datesText pukul ${booking.timeRange} '
-                                  'berstatus ${booking.statusLabel} (Total: $totalText · ${booking.paymentStatusLabel}).',
+                                  'berstatus ${booking.statusLabel} (Total: $totalText · ${booking.paymentMethodLabel} · ${booking.paymentStatusLabel}).',
                             );
                           },
                           icon: const Icon(Icons.send_rounded),
@@ -446,10 +582,15 @@ class _BookingDetailPageState extends ConsumerState<BookingDetailPage> {
 }
 
 class _RowItem extends StatelessWidget {
-  const _RowItem({required this.label, required this.value});
+  const _RowItem({
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
 
   final String label;
   final String value;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -466,7 +607,11 @@ class _RowItem extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: valueColor ?? AppColors.textPrimary,
+            ),
           ),
         ),
       ],

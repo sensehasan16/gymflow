@@ -618,8 +618,8 @@ class _DashboardBodyState extends ConsumerState<_DashboardBody> {
                 icon: Icons.calendar_today_outlined,
                 label: 'Booking',
                 onTap: () {
-                  ref.read(scanTabIndexProvider.notifier).setIndex(3);
-                  context.go('/scan');
+                  ref.read(transactionsTabIndexProvider.notifier).setIndex(3);
+                  context.go('/transaksi');
                 },
               ),
             ),

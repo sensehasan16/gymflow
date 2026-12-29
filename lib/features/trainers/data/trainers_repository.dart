@@ -3,13 +3,31 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/whatsapp_helper.dart';
 import 'trainer_models.dart';
 
-/// Repository CRUD data trainer dan booking trainer multi-tanggal di Supabase.
+/// Hasil pembuatan booking trainer baru.
+class CreatedBookingResult {
+  const CreatedBookingResult({
+    this.bookingId,
+    this.midtransWarning,
+  });
+
+  final String? bookingId;
+  final String? midtransWarning;
+}
+
+/// Repository CRUD data trainer dan booking trainer multi-tanggal (Tunai & Midtrans) di Supabase.
 class TrainersRepository {
   TrainersRepository(this._client);
 
   final SupabaseClient _client;
 
   static const _bookingSelect =
+      'id, member_id, trainer_id, booking_date, start_time, end_time, notes, status, '
+      'session_price, total_amount, payment_status, payment_method, order_id, payment_url, '
+      'midtrans_transaction_id, payment_type, paid_at, '
+      'members(name, code, whatsapp), trainers(name), '
+      'trainer_booking_dates(booking_date)';
+
+  static const _legacyBookingSelect =
       'id, member_id, trainer_id, booking_date, start_time, end_time, notes, status, '
       'session_price, total_amount, payment_status, paid_at, '
       'members(name, code, whatsapp), trainers(name), '
@@ -108,33 +126,59 @@ class TrainersRepository {
   }
 
   Future<List<TrainerBookingModel>> fetchBookings() async {
-    final rows = await _client
-        .from('trainer_bookings')
-        .select(_bookingSelect)
-        .order('created_at', ascending: false);
+    try {
+      final rows = await _client
+          .from('trainer_bookings')
+          .select(_bookingSelect)
+          .order('created_at', ascending: false);
 
-    return List<Map<String, dynamic>>.from(rows as List)
-        .map(_mapBooking)
-        .toList();
+      return List<Map<String, dynamic>>.from(rows as List)
+          .map(_mapBooking)
+          .toList();
+    } on PostgrestException catch (e) {
+      if (e.code == '42703') {
+        final rows = await _client
+            .from('trainer_bookings')
+            .select(_legacyBookingSelect)
+            .order('created_at', ascending: false);
+        return List<Map<String, dynamic>>.from(rows as List)
+            .map(_mapBooking)
+            .toList();
+      }
+      rethrow;
+    }
   }
 
   Future<TrainerBookingModel> fetchBookingDetail(String bookingId) async {
-    final row = await _client
-        .from('trainer_bookings')
-        .select(_bookingSelect)
-        .eq('id', bookingId)
-        .single();
+    try {
+      final row = await _client
+          .from('trainer_bookings')
+          .select(_bookingSelect)
+          .eq('id', bookingId)
+          .single();
 
-    return _mapBooking(row);
+      return _mapBooking(row);
+    } on PostgrestException catch (e) {
+      if (e.code == '42703') {
+        final row = await _client
+            .from('trainer_bookings')
+            .select(_legacyBookingSelect)
+            .eq('id', bookingId)
+            .single();
+        return _mapBooking(row);
+      }
+      rethrow;
+    }
   }
 
   /// Membuat booking multi-tanggal dalam satu transaksi lewat RPC `create_trainer_booking`.
-  Future<void> createBookingMultiDate({
+  Future<CreatedBookingResult> createBookingMultiDate({
     required String memberId,
     required String trainerId,
     required List<DateTime> dates,
     required String startTime,
     required String endTime,
+    String paymentMethod = 'cash',
     String? notes,
   }) async {
     final formattedDates = dates
@@ -148,16 +192,64 @@ class TrainersRepository {
         .toList()
       ..sort();
 
-    await _client.rpc(
-      'create_trainer_booking',
-      params: {
-        'p_member_id': memberId,
-        'p_trainer_id': trainerId,
-        'p_dates': formattedDates,
-        'p_start_time': startTime,
-        'p_end_time': endTime,
-        'p_notes': (notes ?? '').trim().isEmpty ? null : notes!.trim(),
-      },
+    final cleanNotes = (notes ?? '').trim().isEmpty ? null : notes!.trim();
+
+    dynamic rpcRes;
+    try {
+      rpcRes = await _client.rpc(
+        'create_trainer_booking',
+        params: {
+          'p_member_id': memberId,
+          'p_trainer_id': trainerId,
+          'p_dates': formattedDates,
+          'p_start_time': startTime,
+          'p_end_time': endTime,
+          'p_notes': cleanNotes,
+          'p_payment_method': paymentMethod,
+        },
+      );
+    } on PostgrestException catch (e) {
+      // Jika migrasi 08_trainer_booking_midtrans.sql belum dijalankan
+      if (e.code == 'PGRST202') {
+        if (paymentMethod == 'midtrans') {
+          throw Exception(
+            'Jalankan supabase/08_trainer_booking_midtrans.sql di Supabase SQL Editor terlebih dahulu untuk mengaktifkan Midtrans pada Booking Trainer.',
+          );
+        }
+        rpcRes = await _client.rpc(
+          'create_trainer_booking',
+          params: {
+            'p_member_id': memberId,
+            'p_trainer_id': trainerId,
+            'p_dates': formattedDates,
+            'p_start_time': startTime,
+            'p_end_time': endTime,
+            'p_notes': cleanNotes,
+          },
+        );
+      } else {
+        rethrow;
+      }
+    }
+
+    String? bookingId;
+    if (rpcRes is Map) {
+      bookingId = rpcRes['booking_id']?.toString();
+    }
+
+    String? midtransWarning;
+    if (paymentMethod == 'midtrans' && bookingId != null) {
+      try {
+        await createBookingMidtransPayment(bookingId);
+      } catch (_) {
+        midtransWarning =
+            'Booking tersimpan. Tekan "Buat & Buka Pembayaran Midtrans" pada halaman detail booking.';
+      }
+    }
+
+    return CreatedBookingResult(
+      bookingId: bookingId,
+      midtransWarning: midtransWarning,
     );
   }
 
@@ -167,6 +259,38 @@ class TrainersRepository {
       'mark_trainer_booking_paid',
       params: {'p_booking_id': bookingId},
     );
+  }
+
+  /// Memanggil Edge Function `create-payment` dengan `booking_id` untuk Snap Midtrans.
+  Future<Map<String, dynamic>> createBookingMidtransPayment(
+    String bookingId,
+  ) async {
+    final response = await _client.functions.invoke(
+      'create-payment',
+      body: {'booking_id': bookingId},
+    );
+    if (response.status >= 400) {
+      throw Exception(
+        'Gagal membuat pembayaran Midtrans booking (${response.status}).',
+      );
+    }
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  /// Memanggil Edge Function `check-payment-status` dengan `booking_id`.
+  Future<Map<String, dynamic>> checkBookingMidtransStatus(
+    String bookingId,
+  ) async {
+    final response = await _client.functions.invoke(
+      'check-payment-status',
+      body: {'booking_id': bookingId},
+    );
+    if (response.status >= 400) {
+      throw Exception(
+        'Gagal mengecek status Midtrans booking (${response.status}).',
+      );
+    }
+    return Map<String, dynamic>.from(response.data as Map);
   }
 
   Future<void> updateBookingStatus(String bookingId, String status) async {
@@ -212,6 +336,11 @@ class TrainersRepository {
       sessionPrice: (row['session_price'] as num?)?.toInt(),
       totalAmount: (row['total_amount'] as num?)?.toInt(),
       paymentStatus: (row['payment_status'] as String?) ?? 'unpaid',
+      paymentMethod: (row['payment_method'] as String?) ?? 'cash',
+      orderId: row['order_id'] as String?,
+      paymentUrl: row['payment_url'] as String?,
+      midtransTransactionId: row['midtrans_transaction_id'] as String?,
+      paymentType: row['payment_type'] as String?,
       paidAt: row['paid_at'] != null
           ? DateTime.tryParse(row['paid_at'] as String)
           : null,
